@@ -8,6 +8,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { AFTER_ES2020 } from './es-after-2020.mjs';
+
 // Every JS file shipped to consumer projects (everything under src/main/resources) | 소비자 프로젝트에 배포되는 JS 전체
 const resourcesDir = fileURLToPath(new URL('../../main/resources/', import.meta.url));
 const shippedScripts = (dir) =>
@@ -28,18 +30,6 @@ const codeOnly = (source) =>
     .replace(/'(?:\\.|[^'\\\n])*'/g, "''")
     .replace(/"(?:\\.|[^"\\\n])*"/g, '""');
 
-const AFTER_ES2020 = [
-  [/\b\d+_\d/, 'numeric separator (ES2021)'],
-  [/(\?\?|\|\||&&)=/, 'logical assignment (ES2021)'],
-  [/\.replaceAll\(/, 'String#replaceAll (ES2021)'],
-  [/\bPromise\.any\(/, 'Promise.any (ES2021)'],
-  [/\.at\(/, 'Array#at (ES2022)'],
-  [/\bObject\.hasOwn\(/, 'Object.hasOwn (ES2022)'],
-  [/\.findLast(Index)?\(/, 'Array#findLast (ES2023)'],
-  [/\bstructuredClone\(/, 'structuredClone'],
-  [/^\s*(static\s+)?#[A-Za-z_]/m, 'private class member (ES2022)'],
-  [/\bstatic\s*\{/, 'static block (ES2022)']
-];
 
 /**
  * Class fields (`_date;`, `x = 1;`, `handler = () => {}`) are ES2022: walks each class body and reports members that are

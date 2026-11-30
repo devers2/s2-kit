@@ -354,8 +354,10 @@ String text = SANITIZER.toPlainText(safe);                    // for search, pre
 byte[] image = S2ImageUtil.reencodeToFit(uploaded, 2048, 2048);
 ```
 
-The bundle is rebuilt with `tools/editor-bundle/build.sh` (exact versions in its `package.json`); the script also
-rewrites the few ES2021+ calls to ES2020 and writes the license texts of all bundled packages next to the bundle.
+The bundle is rebuilt with `tools/editor-bundle/build.sh` (exact versions in its `package.json`). The script rewrites the
+few ES2021+ calls to ES2020 (and fails if any ES2021+ syntax or API from `src/test/js/es-after-2020.mjs` is left), writes
+the license texts of all bundled packages next to the bundle, and runs the editor in Chromium 80, the oldest supported
+browser (`tools/editor-bundle/legacy-chrome.sh` downloads it once; `node tools/editor-bundle/verify-legacy.mjs` runs it alone).
 
 ---
 
