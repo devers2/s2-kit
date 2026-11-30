@@ -351,7 +351,8 @@ byte[] image = S2ImageUtil.reencodeToFit(uploaded, 2048, 2048);
 
 묶음은 `tools/editor-bundle/build.sh` 로 다시 만듭니다(정확한 버전은 그 폴더의 `package.json`). 스크립트가 ES2021 이후 호출 몇 개를 ES2020 으로 바꾸고
 (`src/test/js/es-after-2020.mjs` 의 ES2021 이후 문법·API 가 남으면 실패), 묶음에 든 패키지 전체의 라이선스 원문을 묶음 옆에 쓰고, 지원 브라우저 하한인 Chromium 80 에서
-에디터를 실제로 돌려 봅니다(`tools/editor-bundle/legacy-chrome.sh` 로 한 번 받아 둠, 따로 돌리려면 `node tools/editor-bundle/verify-legacy.mjs`).
+에디터를 실제로 돌려 봅니다(`tools/editor-bundle/legacy-chrome.sh` 로 한 번 받아 둠, 따로 돌리려면 `node tools/editor-bundle/verify-legacy.mjs`). Tiptap 을 올릴 때는
+`tools/editor-bundle/update.sh <버전|latest>` 를 돌리고 [tools/editor-bundle/README.ko.md](tools/editor-bundle/README.ko.md) 를 따릅니다.
 
 ---
 

@@ -12,7 +12,8 @@ All notable changes to `s2-kit` (formerly `s2-support`) are recorded here. The `
   `js/vendor/tiptap.bundle.js` and loaded on first use). Toolbar, form-field sync, character limit and counter, and
   image upload by button, paste or drop through a callback (README).
 - `tools/editor-bundle`: the bundle build fails on any ES2021+ syntax or API left (shared list `src/test/js/es-after-2020.mjs`,
-  also used by the ES2020 test of all shipped JS) and runs the editor in Chromium 80 (`verify-legacy.mjs`).
+  also used by the ES2020 test of all shipped JS) and runs the editor in Chromium 80 (`verify-legacy.mjs`). `update.sh <version|latest>` updates Tiptap
+  and runs it all; the procedure is in `tools/editor-bundle/README.md`.
 - `S2HtmlSanitizer` (jsoup): keeps only editor tags, safe links (`rel="nofollow noopener ugc"`) and images from given
   address prefixes; `toPlainText` for search and previews.
 - `S2ImageUtil.reencodeToFit`: always re-encodes (dropping EXIF metadata such as GPS location) and shrinks to a limit.
