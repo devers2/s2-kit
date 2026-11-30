@@ -63,7 +63,7 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
   `S2UploadQueue` sends bulk and large uploads in the background with retries that resume
 - **📄 Pagination** — Ready-to-use `S2PaginationInfo`, `S2PaginationTag`, and `S2SearchVO` for list/search UIs
 - **🍃 Spring Utilities** — `S2ContextUtil` (AOP join point parameters), `S2AnnotationResolver`, `S2RestApiUtil` for Spring-based apps
-- **🔧 General Helpers** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2HtmlSanitizer`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
+- **🔧 General Helpers** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2Canvas`, `S2HtmlSanitizer`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
 - **🗂️ Data Structures** — `S2LruMap` (LRU cache backed by `LinkedHashMap`)
 - **📑 PDF Post-processing** — `S2PdfUtil`: text, page number, image and QR stamps, watermarks, PDF and image merging, page count and page images (Apache PDFBox, optional)
 - **💬 Messages for Users** — failures a user may see carry a message key, shown in the request's language (English, Korean)
@@ -359,6 +359,24 @@ few ES2021+ calls to ES2020 (and fails if any ES2021+ syntax or API from `src/te
 the license texts of all bundled packages next to the bundle, and runs the editor in Chromium 80, the oldest supported
 browser (`tools/editor-bundle/legacy-chrome.sh` downloads it once; `node tools/editor-bundle/verify-legacy.mjs` runs it alone). To update Tiptap, run
 `tools/editor-bundle/update.sh <version|latest>` and follow [tools/editor-bundle/README.md](tools/editor-bundle/README.md).
+
+#### Server-drawn images (`S2Canvas`)
+
+For images the server draws, such as link-preview cards (`og:image`): background, cover-fit photo, rounded boxes, text
+wrapped by words (Korean words are not split, like CSS `word-break: keep-all`) with an ellipsis, and PNG output. Load a
+font file shipped with the application once instead of relying on the server's fonts.
+
+```java
+private static final Font BLACK = S2Canvas.loadFont(Card.class.getResourceAsStream("/fonts/Pretendard-Black.ttf"));
+
+S2Canvas canvas = S2Canvas.create(1200, 630, Color.WHITE)
+        .drawCover(coverBytes, 0, 0, 1200, 630)
+        .fill(new Color(255, 255, 255, 224));                 // white veil over the photo
+Font title = BLACK.deriveFont(76f);
+canvas.drawLines(canvas.wrap(text, title, 1056, 2), title, Color.DARK_GRAY, 72, 140, 1.2f);
+canvas.roundRect(72, 520, 240, 60, 30, Color.BLACK, null, 0);  // pill
+byte[] png = canvas.toPng();
+```
 
 ---
 

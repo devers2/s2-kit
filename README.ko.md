@@ -62,7 +62,7 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
   업로드를 백그라운드에서 보내고, 실패하면 멈춘 곳부터 이어서 다시 시도
 - **📄 페이징** — 목록/검색 UI를 위한 `S2PaginationInfo`, `S2PaginationTag`, `S2SearchVO` 제공
 - **🍃 Spring 유틸리티** — Spring 기반 앱을 위한 `S2ContextUtil`(AOP 조인포인트 파라미터), `S2AnnotationResolver`, `S2RestApiUtil`
-- **🔧 범용 헬퍼** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2HtmlSanitizer`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
+- **🔧 범용 헬퍼** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2Canvas`, `S2HtmlSanitizer`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
 - **🗂️ 자료구조** — `S2LruMap` (`LinkedHashMap` 기반 LRU 캐시)
 - **📑 PDF 후처리** — `S2PdfUtil`: 텍스트·쪽 번호·이미지·QR 스탬프, 워터마크, PDF·이미지 병합, 쪽 수 조회와 쪽 이미지 변환 (Apache PDFBox, 선택)
 - **💬 사용자용 문구** — 사용자에게 보일 수 있는 실패는 메시지 키를 담아 요청 언어(영어·한국어)로 보여 줌
@@ -353,6 +353,23 @@ byte[] image = S2ImageUtil.reencodeToFit(uploaded, 2048, 2048);
 (`src/test/js/es-after-2020.mjs` 의 ES2021 이후 문법·API 가 남으면 실패), 묶음에 든 패키지 전체의 라이선스 원문을 묶음 옆에 쓰고, 지원 브라우저 하한인 Chromium 80 에서
 에디터를 실제로 돌려 봅니다(`tools/editor-bundle/legacy-chrome.sh` 로 한 번 받아 둠, 따로 돌리려면 `node tools/editor-bundle/verify-legacy.mjs`). Tiptap 을 올릴 때는
 `tools/editor-bundle/update.sh <버전|latest>` 를 돌리고 [tools/editor-bundle/README.ko.md](tools/editor-bundle/README.ko.md) 를 따릅니다.
+
+#### 서버가 그리는 이미지 (`S2Canvas`)
+
+링크 미리보기 카드(`og:image`)처럼 서버가 그리는 이미지용입니다. 바탕, 꽉 채운 사진, 둥근 상자, 낱말 단위로 줄을 바꾸고(CSS `word-break: keep-all` 처럼
+한국어 낱말을 쪼개지 않음) 넘치면 말줄임표를 붙이는 글자, PNG 저장을 제공합니다. 서버 글꼴에 기대지 않고 애플리케이션에 함께 둔 글꼴 파일을 한 번 읽어 씁니다.
+
+```java
+private static final Font BLACK = S2Canvas.loadFont(Card.class.getResourceAsStream("/fonts/Pretendard-Black.ttf"));
+
+S2Canvas canvas = S2Canvas.create(1200, 630, Color.WHITE)
+        .drawCover(coverBytes, 0, 0, 1200, 630)
+        .fill(new Color(255, 255, 255, 224));                 // 사진 위 흰 막
+Font title = BLACK.deriveFont(76f);
+canvas.drawLines(canvas.wrap(text, title, 1056, 2), title, Color.DARK_GRAY, 72, 140, 1.2f);
+canvas.roundRect(72, 520, 240, 60, 30, Color.BLACK, null, 0);  // 알약 모양
+byte[] png = canvas.toPng();
+```
 
 ---
 

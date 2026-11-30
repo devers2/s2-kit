@@ -16,6 +16,8 @@ All notable changes to `s2-kit` (formerly `s2-support`) are recorded here. The `
   and runs it all; the procedure is in `tools/editor-bundle/README.md`.
 - `S2HtmlSanitizer` (jsoup): keeps only editor tags, safe links (`rel="nofollow noopener ugc"`) and images from given
   address prefixes; `toPlainText` for search and previews.
+- `S2Canvas`: a drawing surface for server-made images such as link-preview cards — cover-fit photo, rounded boxes,
+  word-wrapped text (Korean words kept whole) with an ellipsis, font loading from a shipped file, PNG output.
 - `S2ImageUtil.reencodeToFit`: always re-encodes (dropping EXIF metadata such as GPS location) and shrinks to a limit.
 - `licenses/NOTICE` lists jsoup and the Tiptap bundle; the bundle's license texts are in `vendor/tiptap.bundle.LICENSES.txt`.
 
