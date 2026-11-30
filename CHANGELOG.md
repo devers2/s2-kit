@@ -18,6 +18,8 @@ All notable changes to `s2-kit` (formerly `s2-support`) are recorded here. The `
   address prefixes; `toPlainText` for search and previews.
 - `S2Canvas`: a drawing surface for server-made images such as link-preview cards — cover-fit photo, rounded boxes,
   word-wrapped text (Korean words kept whole) with an ellipsis, font loading from a shipped file, PNG output.
+- `S2Util.copyText(text)`: copies to the clipboard (Clipboard API on secure origins, selection-based fallback
+  elsewhere, e.g. plain http on an internal network) and resolves to whether it worked.
 - `S2ImageUtil.reencodeToFit`: always re-encodes (dropping EXIF metadata such as GPS location) and shrinks to a limit.
 - `licenses/NOTICE` lists jsoup and the Tiptap bundle; the bundle's license texts are in `vendor/tiptap.bundle.LICENSES.txt`.
 

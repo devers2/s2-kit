@@ -3158,6 +3158,49 @@ export const S2Util = {
     }
   },
   /**
+   * 글자를 클립보드에 복사한다(링크 복사 등).
+   * 보안 연결(https·localhost)에서는 Clipboard API 를 쓰고, 아니거나 거부되면 숨은 입력칸을 골라 복사하는 방식으로 대신한다
+   * (사내망 http 주소처럼 Clipboard API 가 없는 곳).
+   *
+   * @param {string} text - 복사할 글자
+   * @returns {Promise<boolean>} 복사했으면 true
+   *
+   * @example
+   * if (await S2Util.copyText(location.href)) S2Util.showToast('링크를 복사했어요');
+   */
+  copyText(text) {
+    const value = String(text == null ? '' : text);
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(value).then(
+        () => true,
+        () => S2Util._copyWithSelection(value)
+      );
+    }
+    return Promise.resolve(S2Util._copyWithSelection(value));
+  },
+  /**
+   * @private
+   * 숨은 입력칸에 넣고 골라 복사한다(Clipboard API 를 못 쓸 때).
+   * @param {string} value 복사할 글자
+   * @returns {boolean} 복사했으면 true
+   */
+  _copyWithSelection(value) {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(area);
+    area.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (e) {
+      copied = false;
+    }
+    area.remove();
+    return copied;
+  },
+  /**
    * 사용자에게 간결한 알림 메시지(Toast)를 화면에 표시한다.
    * 토스트는 고유 ID가 부여되며, 일정 시간 후 자동으로 사라진다.
    *
