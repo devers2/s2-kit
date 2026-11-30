@@ -1,0 +1,17 @@
+{
+  "name": "s2-kit-editor-bundle",
+  "private": true,
+  "description": "s2.editor.js 가 쓰는 Tiptap(MIT 확장만)을 ES2020 파일 하나로 묶는 도구 — 결과는 src/main/resources/META-INF/resources/s2-kit/js/vendor/tiptap.bundle.js",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "./build.sh"
+  },
+  "devDependencies": {
+    "@tiptap/core": "3.34.0",
+    "@tiptap/extension-image": "3.34.0",
+    "@tiptap/extensions": "3.34.0",
+    "@tiptap/pm": "3.34.0",
+    "@tiptap/starter-kit": "3.34.0",
+    "esbuild": "0.28.2"
+  }
+}

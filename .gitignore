@@ -52,6 +52,9 @@ node_modules/
 package.json
 package-lock.json
 eslint.config.mjs
+# 에디터 묶음은 버전 고정이 재현에 필요하므로 저장소에 둔다(tools/editor-bundle/build.sh)
+!tools/editor-bundle/package.json
+!tools/editor-bundle/package-lock.json
 
 #---------------------------------------------------
 # Temp / Logs / Backups

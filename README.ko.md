@@ -62,11 +62,11 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
   업로드를 백그라운드에서 보내고, 실패하면 멈춘 곳부터 이어서 다시 시도
 - **📄 페이징** — 목록/검색 UI를 위한 `S2PaginationInfo`, `S2PaginationTag`, `S2SearchVO` 제공
 - **🍃 Spring 유틸리티** — Spring 기반 앱을 위한 `S2ContextUtil`(AOP 조인포인트 파라미터), `S2AnnotationResolver`, `S2RestApiUtil`
-- **🔧 범용 헬퍼** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
+- **🔧 범용 헬퍼** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2HtmlSanitizer`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
 - **🗂️ 자료구조** — `S2LruMap` (`LinkedHashMap` 기반 LRU 캐시)
 - **📑 PDF 후처리** — `S2PdfUtil`: 텍스트·쪽 번호·이미지·QR 스탬프, 워터마크, PDF·이미지 병합, 쪽 수 조회와 쪽 이미지 변환 (Apache PDFBox, 선택)
 - **💬 사용자용 문구** — 사용자에게 보일 수 있는 실패는 메시지 키를 담아 요청 언어(영어·한국어)로 보여 줌
-- **🌐 프런트엔드** — `s2.util.js`(fetch·템플릿·폼·대화상자), `s2.date.js`, 로딩·드롭존 스크립트와 CSS (ES2020 모듈)
+- **🌐 프런트엔드** — `s2.util.js`(fetch·템플릿·폼·대화상자), `s2.date.js`, `s2.editor.js`(Tiptap 서식 에디터), 로딩·드롭존 스크립트와 CSS (ES2020 모듈)
 
 ---
 
@@ -315,6 +315,42 @@ import io.github.devers2.s2util.json.S2JsonUtil;
 String json = S2JsonUtil.toJson(myObject);
 MyDto dto = S2JsonUtil.fromJson(json, MyDto.class);   // 실패 시 S2JsonException (null 을 돌려주지 않음)
 ```
+
+#### 서식 에디터 (`s2.editor.js`, `S2HtmlSanitizer`)
+
+`s2.editor.js` 는 [Tiptap](https://tiptap.dev)(MIT 확장만, `vendor/tiptap.bundle.js` 로 묶음, gzip 약 130KB)을 감쌉니다.
+묶음은 `S2Editor.create` 를 처음 부를 때 불러오므로 에디터가 없는 화면은 받지 않습니다. 도구 막대(굵게·기울임·밑줄·소제목 2단계·목록·인용·링크·사진·되돌리기),
+폼 입력칸과 HTML 동기화, 글자 수 세기, 붙여넣기·끌어 놓기·고른 사진을 콜백으로 올리는 기능을 붙입니다.
+
+```html
+<link rel="stylesheet" href="/s2-kit/css/s2.editor.css">
+<div id="body-editor"></div>
+<textarea id="body" name="body" hidden></textarea> <span id="body-count"></span>
+<script type="module">
+  import { S2Editor } from '/s2-kit/js/s2.editor.js';
+  const editor = await S2Editor.create({
+    element: '#body-editor', input: '#body', counter: '#body-count', maxLength: 5000,
+    placeholder: '내용을 적어 주세요',
+    labels: { bold: '굵게' },                         // 버튼 이름(기본은 한국어)
+    uploadImage: async (file) => (await upload(file)).url   // 있으면 사진 버튼·붙여넣기·끌어 놓기가 켜짐
+  });
+</script>
+```
+
+브라우저 검사는 우회할 수 있으므로 서버에서 HTML 을 반드시 다시 정리합니다. `S2HtmlSanitizer`(jsoup)는 에디터가 만드는 태그만 남기고,
+링크는 `http`/`https`/`mailto` 만 `rel="nofollow noopener ugc"` 를 붙여 허용하며, 사진은 지정한 주소 접두어로 시작할 때만 남깁니다.
+`S2ImageUtil.reencodeToFit` 은 올린 사진을 다시 저장해(GPS 위치 같은 EXIF 정보 제거) 크기 상한에 맞춥니다.
+
+```java
+private static final S2HtmlSanitizer SANITIZER = S2HtmlSanitizer.editor("/files/");
+
+String safe = SANITIZER.sanitize(request.body());
+String text = SANITIZER.toPlainText(safe);                    // 검색·미리보기·길이 검사용
+byte[] image = S2ImageUtil.reencodeToFit(uploaded, 2048, 2048);
+```
+
+묶음은 `tools/editor-bundle/build.sh` 로 다시 만듭니다(정확한 버전은 그 폴더의 `package.json`). 스크립트가 ES2021 이후 호출 몇 개를 ES2020 으로 바꾸고,
+묶음에 든 패키지 전체의 라이선스 원문을 묶음 옆에 씁니다.
 
 ---
 

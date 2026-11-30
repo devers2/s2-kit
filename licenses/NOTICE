@@ -55,4 +55,12 @@ For more details, please refer to the 'LICENSE' file in the root directory.
     - License: MIT License (See 'LICENSE-NAYUKI-QR-MIT' for details)
     - URL: [https://www.nayuki.io/page/qr-code-generator-library](https://www.nayuki.io/page/qr-code-generator-library)
 
+13. jsoup (org.jsoup:jsoup) (used by S2HtmlSanitizer)
+    - License: MIT License (See 'LICENSE-MIT' for details)
+    - URL: [https://jsoup.org/](https://jsoup.org/)
+
+14. Tiptap and ProseMirror (Bundled as META-INF/resources/s2-kit/js/vendor/tiptap.bundle.js; used by s2.editor.js)
+    - License: MIT License (full texts of all 34 bundled packages in 'vendor/tiptap.bundle.LICENSES.txt' next to the bundle)
+    - URL: [https://tiptap.dev/](https://tiptap.dev/), [https://prosemirror.net/](https://prosemirror.net/)
+
 ---

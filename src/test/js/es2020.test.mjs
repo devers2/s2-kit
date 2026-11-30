@@ -82,6 +82,11 @@ for (const path of shippedScripts(resourcesDir)) {
       const match = code.match(pattern);
       assert.equal(match, null, `${file} uses ${feature}: ${match && match[0]}`);
     }
-    assert.deepEqual(classFields(code), [], `${file} declares class fields (ES2022); initialize them in the constructor`);
+    // vendor/ holds minified bundles built by esbuild --target=es2020, which lowers class fields itself; the heuristic
+    // scanner misreads minified code, so only the API checks above apply there
+    // | vendor/ 는 esbuild --target=es2020 으로 만든 압축 묶음 — 클래스 필드는 esbuild 가 낮추고, 이 휴리스틱은 압축 코드를 잘못 읽으므로 위 API 검사만 한다
+    if (!file.includes('/vendor/')) {
+      assert.deepEqual(classFields(code), [], `${file} declares class fields (ES2022); initialize them in the constructor`);
+    }
   });
 }

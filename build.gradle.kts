@@ -289,6 +289,7 @@ dependencies {
      * v1: 시간순 정렬 가능하나 보안(MAC 노출) 취약 미사용 권장
      */
     implementation(libs.uuid.creator)
+    implementation(libs.jsoup) // S2HtmlSanitizer — 에디터 HTML 을 허용한 태그·속성만 남기도록 정리
 
     /**
      * api: 컴파일 및 런타임 시 모두 사용하며, 소비자 프로젝트에도 transitive dependency로 노출됨

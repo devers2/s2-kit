@@ -4,6 +4,16 @@
 
 `s2-kit`(이전 이름 `s2-support`)의 주요 변경 사항을 기록합니다. `s2-support` 1.x 의 기록도 이 파일에 이어서 둡니다.
 
+## [Unreleased]
+
+### 추가
+
+- `s2.editor.js` + `css/s2.editor.css`: Tiptap 3 기반 서식 에디터(MIT 확장만, `js/vendor/tiptap.bundle.js` 로 묶어 처음 쓸 때 불러옴).
+  도구 막대, 폼 입력칸 동기화, 글자 수 상한·표시, 버튼·붙여넣기·끌어 놓기로 사진을 콜백에 넘겨 올리기(README).
+- `S2HtmlSanitizer`(jsoup): 에디터 태그, 안전한 링크(`rel="nofollow noopener ugc"`), 지정한 주소 접두어의 사진만 남김. 검색·미리보기용 `toPlainText`.
+- `S2ImageUtil.reencodeToFit`: 항상 다시 저장해(GPS 위치 같은 EXIF 정보 제거) 크기 상한에 맞춤.
+- `licenses/NOTICE` 에 jsoup·Tiptap 묶음을 적고, 묶음의 라이선스 원문은 `vendor/tiptap.bundle.LICENSES.txt` 에 둠.
+
 ## [1.3.0]
 
 ### ⚠️ 호환성

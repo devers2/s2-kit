@@ -63,11 +63,11 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
   `S2UploadQueue` sends bulk and large uploads in the background with retries that resume
 - **📄 Pagination** — Ready-to-use `S2PaginationInfo`, `S2PaginationTag`, and `S2SearchVO` for list/search UIs
 - **🍃 Spring Utilities** — `S2ContextUtil` (AOP join point parameters), `S2AnnotationResolver`, `S2RestApiUtil` for Spring-based apps
-- **🔧 General Helpers** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
+- **🔧 General Helpers** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2HtmlSanitizer`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
 - **🗂️ Data Structures** — `S2LruMap` (LRU cache backed by `LinkedHashMap`)
 - **📑 PDF Post-processing** — `S2PdfUtil`: text, page number, image and QR stamps, watermarks, PDF and image merging, page count and page images (Apache PDFBox, optional)
 - **💬 Messages for Users** — failures a user may see carry a message key, shown in the request's language (English, Korean)
-- **🌐 Front-end** — `s2.util.js` (fetch, templates, forms, dialogs), `s2.date.js`, loading and drop-zone scripts with CSS (ES2020 modules)
+- **🌐 Front-end** — `s2.util.js` (fetch, templates, forms, dialogs), `s2.date.js`, `s2.editor.js` (Tiptap rich-text editor), loading and drop-zone scripts with CSS (ES2020 modules)
 
 ---
 
@@ -318,6 +318,44 @@ import io.github.devers2.s2util.json.S2JsonUtil;
 String json = S2JsonUtil.toJson(myObject);
 MyDto dto = S2JsonUtil.fromJson(json, MyDto.class);   // throws S2JsonException on failure (never returns null)
 ```
+
+#### Rich-text editor (`s2.editor.js`, `S2HtmlSanitizer`)
+
+`s2.editor.js` wraps [Tiptap](https://tiptap.dev) (MIT extensions only, bundled as `vendor/tiptap.bundle.js`, about
+130KB gzip). The bundle loads on the first `S2Editor.create`, so pages without an editor do not download it. The editor
+adds a toolbar (bold, italic, underline, two heading levels, lists, quote, link, image, undo/redo), keeps a form field
+in sync with the HTML, counts characters, and uploads pasted, dropped or picked images through your callback.
+
+```html
+<link rel="stylesheet" href="/s2-kit/css/s2.editor.css">
+<div id="body-editor"></div>
+<textarea id="body" name="body" hidden></textarea> <span id="body-count"></span>
+<script type="module">
+  import { S2Editor } from '/s2-kit/js/s2.editor.js';
+  const editor = await S2Editor.create({
+    element: '#body-editor', input: '#body', counter: '#body-count', maxLength: 5000,
+    placeholder: 'Write here',
+    labels: { bold: 'Bold' },                        // button names (Korean by default)
+    uploadImage: async (file) => (await upload(file)).url   // enables image button, paste and drop
+  });
+</script>
+```
+
+Always clean the HTML again on the server, since browser checks can be bypassed. `S2HtmlSanitizer` (jsoup) keeps only
+the tags the editor makes, allows `http`/`https`/`mailto` links with `rel="nofollow noopener ugc"`, and keeps images
+only from the given address prefixes. `S2ImageUtil.reencodeToFit` re-encodes uploaded images (dropping EXIF metadata
+such as GPS location) and shrinks them to a size limit.
+
+```java
+private static final S2HtmlSanitizer SANITIZER = S2HtmlSanitizer.editor("/files/");
+
+String safe = SANITIZER.sanitize(request.body());
+String text = SANITIZER.toPlainText(safe);                    // for search, previews, length checks
+byte[] image = S2ImageUtil.reencodeToFit(uploaded, 2048, 2048);
+```
+
+The bundle is rebuilt with `tools/editor-bundle/build.sh` (exact versions in its `package.json`); the script also
+rewrites the few ES2021+ calls to ES2020 and writes the license texts of all bundled packages next to the bundle.
 
 ---
 

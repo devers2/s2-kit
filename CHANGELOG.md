@@ -4,6 +4,18 @@
 
 All notable changes to `s2-kit` (formerly `s2-support`) are recorded here. The `s2-support` 1.x history continues in this file.
 
+## [Unreleased]
+
+### Added
+
+- `s2.editor.js` + `css/s2.editor.css`: a rich-text editor on Tiptap 3 (MIT extensions only, bundled as
+  `js/vendor/tiptap.bundle.js` and loaded on first use). Toolbar, form-field sync, character limit and counter, and
+  image upload by button, paste or drop through a callback (README).
+- `S2HtmlSanitizer` (jsoup): keeps only editor tags, safe links (`rel="nofollow noopener ugc"`) and images from given
+  address prefixes; `toPlainText` for search and previews.
+- `S2ImageUtil.reencodeToFit`: always re-encodes (dropping EXIF metadata such as GPS location) and shrinks to a limit.
+- `licenses/NOTICE` lists jsoup and the Tiptap bundle; the bundle's license texts are in `vendor/tiptap.bundle.LICENSES.txt`.
+
 ## [1.3.0]
 
 ### ⚠️ Compatibility

@@ -247,6 +247,33 @@ public class S2ImageUtil {
      * @throws S2RuntimeException 이미지가 아니거나 {@link #MAX_PIXELS}를 넘을 때
      */
     public static byte[] resizeToFit(byte[] image, int maxWidth, int maxHeight) {
+        return fit(image, maxWidth, maxHeight, false);
+    }
+
+    /**
+     * Same as {@link #resizeToFit(byte[], int, int)}, but always re-encodes the image, so metadata such as EXIF
+     * (camera, GPS location, time) is never kept — even when the image is already small and upright. Use it for
+     * images that users upload and others will see.
+     * <p>
+     * <b>[한국어 설명]</b>
+     * </p>
+     * {@link #resizeToFit(byte[], int, int)} 와 같지만 언제나 다시 저장(재인코딩)하므로, 이미 작고 바로 서 있는 이미지도 EXIF(카메라·GPS 위치·시각) 같은
+     * 메타데이터가 남지 않는다. 사용자가 올리고 다른 사람이 보는 이미지에 쓴다.
+     * <ul>
+     * <li>형식: JPEG 는 JPEG(품질 {@link #JPEG_QUALITY}), 그 외는 PNG(투명도 유지). 움직이는 GIF 는 첫 장면만 남는다.</li>
+     * </ul>
+     *
+     * @param image     Image bytes | 이미지 바이트
+     * @param maxWidth  Maximum width in pixels | 최대 너비 (픽셀)
+     * @param maxHeight Maximum height in pixels | 최대 높이 (픽셀)
+     * @return Re-encoded image bytes (a new array) | 다시 저장한 이미지 바이트 (새 배열)
+     * @throws S2RuntimeException If not an image or larger than {@link #MAX_PIXELS} | 이미지가 아니거나 {@link #MAX_PIXELS}를 넘을 때
+     */
+    public static byte[] reencodeToFit(byte[] image, int maxWidth, int maxHeight) {
+        return fit(image, maxWidth, maxHeight, true);
+    }
+
+    private static byte[] fit(byte[] image, int maxWidth, int maxHeight, boolean alwaysEncode) {
         Objects.requireNonNull(image, "image");
         if (maxWidth < 1 || maxHeight < 1) {
             throw new IllegalArgumentException("The maximum size must be at least 1: " + maxWidth + "x" + maxHeight);
@@ -277,7 +304,7 @@ public class S2ImageUtil {
                 int limitW = quarter ? maxHeight : maxWidth;
                 int limitH = quarter ? maxWidth : maxHeight;
                 var scale = Math.min(1.0, Math.min((double) limitW / width, (double) limitH / height));
-                if (scale >= 1.0 && orientation <= 1) {
+                if (!alwaysEncode && scale >= 1.0 && orientation <= 1) {
                     return image;
                 }
                 var param = reader.getDefaultReadParam();

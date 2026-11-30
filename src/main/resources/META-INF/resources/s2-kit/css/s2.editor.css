@@ -1,0 +1,111 @@
+/**
+ * S2 Kit Library
+ *
+ * Copyright 2020 - 2026 devers2 (이승수, Daejeon, Korea)
+ * Contact: eseungsu.dev@gmail.com
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * For more information, please see the LICENSE file in the root directory.
+
+/* ===================================================================================================
+    Editor (s2.editor.js) — 기본 모양. 색·간격은 아래 변수를 화면 쪽에서 바꿔 맞춘다.
+=================================================================================================== */
+.s2-editor {
+  --s2-editor-line: #d9d9de;
+  --s2-editor-bg: #fff;
+  --s2-editor-ink: inherit;
+  --s2-editor-muted: #8a8a93;
+  --s2-editor-active: #eef0ff;
+  --s2-editor-radius: 10px;
+  --s2-editor-min-height: 12rem;
+  border: 1px solid var(--s2-editor-line);
+  border-radius: var(--s2-editor-radius);
+  background: var(--s2-editor-bg);
+  color: var(--s2-editor-ink);
+}
+.s2-editor-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--s2-editor-line);
+  background: var(--s2-editor-bg);
+  border-radius: var(--s2-editor-radius) var(--s2-editor-radius) 0 0;
+}
+.s2-editor-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.s2-editor-btn[aria-pressed='true'] {
+  background: var(--s2-editor-active);
+}
+.s2-editor-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.s2-editor-content {
+  min-height: var(--s2-editor-min-height);
+  padding: 12px 14px;
+  outline: none;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.s2-editor-content > :first-child {
+  margin-top: 0;
+}
+.s2-editor-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border-radius: 6px;
+}
+.s2-editor-content img.ProseMirror-selectednode {
+  outline: 2px solid var(--s2-editor-muted);
+}
+.s2-editor-content blockquote {
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--s2-editor-line);
+  color: var(--s2-editor-muted);
+}
+.s2-editor-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--s2-editor-muted);
+  pointer-events: none;
+}
+.s2-editor-uploading {
+  cursor: progress;
+}
+.s2-editor-uploading .s2-editor-content {
+  opacity: 0.6;
+}
