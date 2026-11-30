@@ -16,6 +16,11 @@ All notable changes to `s2-kit` (formerly `s2-support`) are recorded here. The `
 - `S2ImageUtil.reencodeToFit`: always re-encodes (dropping EXIF metadata such as GPS location) and shrinks to a limit.
 - `licenses/NOTICE` lists jsoup and the Tiptap bundle; the bundle's license texts are in `vendor/tiptap.bundle.LICENSES.txt`.
 
+### Changed
+
+- `S2Util.fetch` uses the `detail` of an RFC 9457 problem response (such as Spring `ProblemDetail`) as the error
+  message when there is no `message`, instead of the whole JSON text.
+
 ## [1.3.0]
 
 ### ⚠️ Compatibility

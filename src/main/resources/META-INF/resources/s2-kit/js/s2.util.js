@@ -1076,6 +1076,9 @@ export const S2Util = {
                 }
                 if (jsonErrorData.message) {
                   error.message = jsonErrorData.message;
+                } else if (jsonErrorData.detail) {
+                  // RFC 9457 ProblemDetail(Spring ProblemDetail 등)의 사람이 읽을 설명
+                  error.message = jsonErrorData.detail;
                 }
 
                 if (!error.error && !error.message) {

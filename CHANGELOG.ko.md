@@ -14,6 +14,10 @@
 - `S2ImageUtil.reencodeToFit`: 항상 다시 저장해(GPS 위치 같은 EXIF 정보 제거) 크기 상한에 맞춤.
 - `licenses/NOTICE` 에 jsoup·Tiptap 묶음을 적고, 묶음의 라이선스 원문은 `vendor/tiptap.bundle.LICENSES.txt` 에 둠.
 
+### 변경
+
+- `S2Util.fetch` 는 오류 응답에 `message` 가 없으면 RFC 9457 문제 응답(Spring `ProblemDetail` 등)의 `detail` 을 오류 메시지로 쓴다(전에는 JSON 전체 문자열).
+
 ## [1.3.0]
 
 ### ⚠️ 호환성
