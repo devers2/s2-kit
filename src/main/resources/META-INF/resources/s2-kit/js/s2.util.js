@@ -3530,112 +3530,6 @@ export const S2Util = {
         });
       }
     };
-  },
-  /**
-   * 웹 푸시 알림을 위한 Service Worker를 등록하고, PushManager를 통해 사용자를 구독(Subscription)시킨 후,
-   * 구독 정보를 서버에 전송하여 저장한다.
-   *
-   * @async
-   * @param {string} publicKey - VAPID Public Key (Base64URL 형식).
-   * @param {string} [userId] - 구독 캐시 키에 포함할 사용자 식별자. 지정하면 사용자별로 당일 구독 여부를 구분한다.
-   * @param {string} [confirmMessage] - 지정하면, 기존 구독 정보가 전혀 없는 첫 구독 시 이 메시지로 S2Util.confirm()을 띄워
-   * 사용자가 수락해야만 구독을 진행한다. 생략하면(기본값) 컨펌 없이 바로 구독을 진행한다.
-   * @returns {void}
-   *
-   * @requires S2Util.getLocalStorage
-   * @requires S2Util.setLocalStorage
-   * @requires S2Util.urlBase64ToUint8Array
-   * @requires S2Util.confirm (confirmMessage 지정 시)
-   *
-   * @example
-   * // 컨펌 없이 바로 구독
-   * S2Util.subscribeServiceWorker('BObv3x9...');
-   *
-   * // 첫 구독 시에만 확인창을 띄우고 싶은 경우
-   * S2Util.subscribeServiceWorker('BObv3x9...', userId, '알림 받기를 수락하시겠습니까?');
-   */
-  async subscribeServiceWorker(publicKey, userId, confirmMessage) {
-    if ('PushManager' in window && 'serviceWorker' in navigator) {
-      const SUBSCRIPTION_STORAGE_KEY = 's2-subscription-data';
-      const lastSubscriptionData = S2Util.getLocalStorage(SUBSCRIPTION_STORAGE_KEY);
-      const subscriptionCacheKey = S2Date().format('YYYYMMDD') + (userId ? `-${userId}` : '');
-
-      if (!publicKey) {
-        console.debug('Public key 가 없습니다.');
-        return;
-      } else if (subscriptionCacheKey === lastSubscriptionData) {
-        console.debug('금일 구독 완료');
-        return;
-      }
-
-      // 금일 구독을 안했다면 구독을 신청(갱신)한다.
-      try {
-        let confirmResult = !!lastSubscriptionData;
-
-        const registration = await navigator.serviceWorker
-          .register('/public/js/service-worker.s2.js', { scope: '/public/js/' })
-          .then((reg) => {
-            reg.update();
-            return reg;
-          });
-
-        if (!confirmResult) {
-          // 기존 구독 정보가 전혀 없는 첫 구독인 경우: confirmMessage가 주어졌다면 확인을 받고,
-          // 아니면(기본값) 별도 컨펌 없이 바로 구독을 진행한다.
-          confirmResult = confirmMessage ? await S2Util.confirm(confirmMessage) : true;
-        }
-
-        if (confirmResult) {
-          const subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: S2Util.urlBase64ToUint8Array(publicKey)
-          });
-
-          // 서버에 구독 정보 전송
-          const response = await fetch('/public/serviceworker/subscribe.ar', {
-            method: 'POST',
-            body: JSON.stringify(subscription),
-            headers: {
-              'content-type': 'application/json'
-            }
-          });
-          if (response.ok) {
-            S2Util.setLocalStorage(SUBSCRIPTION_STORAGE_KEY, subscriptionCacheKey);
-            console.debug('Push 구독 정보 서버 전송 성공');
-          }
-        }
-      } catch (error) {
-        console.error('Service Worker 등록 또는 구독 과정에서 오류 발생:', error);
-      }
-    }
-  },
-  /**
-   * Service Worker로부터 메시지 이벤트('message')를 수신하도록 리스너를 등록한다.
-   * 수신된 데이터의 타입이 'notification'일 경우, 해당 메시지를 showToast를 사용하여 사용자에게 표시한다.
-   * 이 함수는 일반적으로 메인 스크립트(클라이언트)에서 Service Worker와 통신하기 위해 사용된다.
-   *
-   * @returns {void}
-   *
-   * @requires S2Util.showToast
-   *
-   * @example
-   * // 페이지 로드 시점에 호출하여 Service Worker의 이벤트를 수신 대기한다.
-   * S2Util.receiveServiceWorkerEvents();
-   */
-  receiveServiceWorkerEvents() {
-    if (navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener === 'function') {
-      navigator.serviceWorker.addEventListener('message', (event) => {
-        if (event.data.type === 'notification') {
-          console.debug('ReceiveServiceWorker Notification', event.data);
-          S2Util.showToast(event.data.message);
-        }
-      });
-    } else {
-      // http(비보안) 페이지나 미지원 브라우저에서는 정상적인 상황이라 오류가 아닌 디버그 로그로 남긴다
-      console.debug(
-        'Service Worker 이벤트를 등록할 수 없습니다.\nnavigator.serviceWorker 또는 addEventListener가 지원되지 않습니다.'
-      );
-    }
   }
 };
 
@@ -3695,8 +3589,6 @@ export const initializeS2DomEvents = () => {
       this.addEventListener('loadend', () => triggerAjaxEvent('ajaxStop'));
       originalOpen.apply(this, args);
     };
-
-    S2Util.receiveServiceWorkerEvents();
   }
 
   // initializeS2DomEvents()가 다시 호출되어(예: ajax로 페이지 일부를 교체한 뒤 재초기화) 이미 처리된 요소를

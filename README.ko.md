@@ -66,7 +66,7 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
 - **🗂️ 자료구조** — `S2LruMap` (`LinkedHashMap` 기반 LRU 캐시)
 - **📑 PDF 후처리** — `S2PdfUtil`: 텍스트·쪽 번호·이미지·QR 스탬프, 워터마크, PDF·이미지 병합, 쪽 수 조회와 쪽 이미지 변환 (Apache PDFBox, 선택)
 - **💬 사용자용 문구** — 사용자에게 보일 수 있는 실패는 메시지 키를 담아 요청 언어(영어·한국어)로 보여 줌
-- **🌐 프런트엔드** — `s2.util.js`(fetch·템플릿·폼·대화상자), `s2.date.js`, `s2.editor.js`(Tiptap 서식 에디터), 로딩·드롭존 스크립트와 CSS (ES2020 모듈)
+- **🌐 프런트엔드** — `s2.util.js`(fetch·템플릿·폼·대화상자), `s2.date.js`, `s2.editor.js`(Tiptap 서식 에디터), `s2.push.js`·`s2.push.sw.js`(웹 푸시), 로딩·드롭존 스크립트와 CSS (ES2020 모듈)
 
 ---
 

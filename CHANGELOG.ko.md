@@ -8,6 +8,10 @@
 
 ### 추가
 
+- `s2.push.js`(`S2Push`): 화면용 웹 푸시 — `state()` 가 `on`/`off`/`prompt`/`denied`/`needs-install`(홈 화면에 추가하지 않은 아이폰)/`unsupported` 를 알려 주고,
+  `subscribe()` 는 클릭 때 권한을 묻고 예전 서버 키로 만든 구독은 바꿔 받음, `unsubscribe()`, `sync()` 는 구독을 정한 간격(기본 하루)에 한 번만 다시 보냄
+  (구독 주소나 넘긴 key 가 바뀌면 바로 — 서버가 바뀌거나 사라진 구독을 바로잡고 오래 안 들어온 기기를 정리할 수 있게), `onMessage()` 는 열린 화면에 넘어온 푸시를 받음.
+  `s2.push.sw.js`: 서비스 워커용 일반 스크립트(`importScripts`) — 받은 JSON(`title`·`body`·`url`·`tag` …)을 늘 알림으로 띄우고 열린 화면에도 넘기며, 누르면 그 주소 창을 열거나 앞으로 가져옴.
 - `s2.editor.js` + `css/s2.editor.css`: Tiptap 3 기반 서식 에디터(MIT 확장만, `js/vendor/tiptap.bundle.js` 로 묶어 처음 쓸 때 불러옴).
   도구 막대, 폼 입력칸 동기화, 글자 수 상한·표시, 버튼·붙여넣기·끌어 놓기로 사진을 콜백에 넘겨 올리기(README).
 - `tools/editor-bundle`: ES2021 이후 문법·API 가 남으면 묶음 빌드가 실패하고(목록 `src/test/js/es-after-2020.mjs` — 배포 JS 전체의 ES2020 시험도 같이 씀), Chromium 80 에서 에디터를 실제로 돌려 봄(`verify-legacy.mjs`). `update.sh <버전|latest>` 가 Tiptap 을 올리고 모두 돌림(절차는 `tools/editor-bundle/README.ko.md`).
@@ -20,6 +24,11 @@
 ### 변경
 
 - `S2Util.fetch` 는 오류 응답에 `message` 가 없으면 RFC 9457 문제 응답(Spring `ProblemDetail` 등)의 `detail` 을 오류 메시지로 쓴다(전에는 JSON 전체 문자열).
+
+### 제거
+
+- `S2Util.subscribeServiceWorker`·`S2Util.receiveServiceWorkerEvents`(한 프로젝트의 고정 주소, 하루 한 번 재구독, 서비스 워커 메시지를 토스트로 —
+  `initializeS2DomEvents` 도 더는 부르지 않음) — 대신 `S2Push`·`s2.push.sw.js`.
 
 ## [1.3.0]
 

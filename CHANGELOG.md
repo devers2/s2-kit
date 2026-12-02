@@ -8,6 +8,13 @@ All notable changes to `s2-kit` (formerly `s2-support`) are recorded here. The `
 
 ### Added
 
+- `s2.push.js` (`S2Push`): Web Push for pages — `state()` tells `on`/`off`/`prompt`/`denied`/`needs-install` (iPhone
+  not added to the home screen)/`unsupported`, `subscribe()` asks permission on click and replaces a subscription made
+  with an old server key, `unsubscribe()`, `sync()` re-sends the subscription at most once per interval (default a
+  day; at once when the endpoint or a given key changes) so the server can fix changed or lost subscriptions and drop
+  devices not seen for long, `onMessage()` receives pushes forwarded to open pages. `s2.push.sw.js`: a classic script
+  for the service worker (`importScripts`) that always shows the pushed JSON (`title`, `body`, `url`, `tag` …) as a
+  notification, forwards it to open pages, and opens or focuses its url on click.
 - `s2.editor.js` + `css/s2.editor.css`: a rich-text editor on Tiptap 3 (MIT extensions only, bundled as
   `js/vendor/tiptap.bundle.js` and loaded on first use). Toolbar, form-field sync, character limit and counter, and
   image upload by button, paste or drop through a callback (README).
@@ -27,6 +34,11 @@ All notable changes to `s2-kit` (formerly `s2-support`) are recorded here. The `
 
 - `S2Util.fetch` uses the `detail` of an RFC 9457 problem response (such as Spring `ProblemDetail`) as the error
   message when there is no `message`, instead of the whole JSON text.
+
+### Removed
+
+- `S2Util.subscribeServiceWorker` and `S2Util.receiveServiceWorkerEvents` (fixed addresses of one project, daily re-subscribe, toast from
+  service worker messages; `initializeS2DomEvents` no longer calls the latter) — use `S2Push` and `s2.push.sw.js`.
 
 ## [1.3.0]
 

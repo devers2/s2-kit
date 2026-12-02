@@ -67,7 +67,7 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
 - **🗂️ Data Structures** — `S2LruMap` (LRU cache backed by `LinkedHashMap`)
 - **📑 PDF Post-processing** — `S2PdfUtil`: text, page number, image and QR stamps, watermarks, PDF and image merging, page count and page images (Apache PDFBox, optional)
 - **💬 Messages for Users** — failures a user may see carry a message key, shown in the request's language (English, Korean)
-- **🌐 Front-end** — `s2.util.js` (fetch, templates, forms, dialogs), `s2.date.js`, `s2.editor.js` (Tiptap rich-text editor), loading and drop-zone scripts with CSS (ES2020 modules)
+- **🌐 Front-end** — `s2.util.js` (fetch, templates, forms, dialogs), `s2.date.js`, `s2.editor.js` (Tiptap rich-text editor), `s2.push.js` + `s2.push.sw.js` (Web Push), loading and drop-zone scripts with CSS (ES2020 modules)
 
 ---
 
