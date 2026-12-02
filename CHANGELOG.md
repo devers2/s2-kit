@@ -15,6 +15,11 @@ All notable changes to `s2-kit` (formerly `s2-support`) are recorded here. The `
   devices not seen for long, `onMessage()` receives pushes forwarded to open pages. `s2.push.sw.js`: a classic script
   for the service worker (`importScripts`) that always shows the pushed JSON (`title`, `body`, `url`, `tag` …) as a
   notification, forwards it to open pages, and opens or focuses its url on click.
+- `S2WebPush` + `S2WebPushSender`: Web Push sending with the JDK only — RFC 8291 `aes128gcm` payload encryption, RFC
+  8292 VAPID (ES256), key generation and pair check, `decrypt` for tests playing the browser; the sender POSTs to the
+  push service and answers `SENT`/`GONE` (404·410, drop the subscription)/`FAILED`.
+- `s2.pwa.js` (`S2Pwa`): "add to home screen" — keeps the browser's `beforeinstallprompt` from page load so a button can
+  open the install dialog later (`canInstall()`, `install()`, `onInstallable()`), `isStandalone()`.
 - `s2.editor.js` + `css/s2.editor.css`: a rich-text editor on Tiptap 3 (MIT extensions only, bundled as
   `js/vendor/tiptap.bundle.js` and loaded on first use). Toolbar, form-field sync, character limit and counter, and
   image upload by button, paste or drop through a callback (README).

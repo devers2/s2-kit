@@ -63,11 +63,11 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
   `S2UploadQueue` sends bulk and large uploads in the background with retries that resume
 - **📄 Pagination** — Ready-to-use `S2PaginationInfo`, `S2PaginationTag`, and `S2SearchVO` for list/search UIs
 - **🍃 Spring Utilities** — `S2ContextUtil` (AOP join point parameters), `S2AnnotationResolver`, `S2RestApiUtil` for Spring-based apps
-- **🔧 General Helpers** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2Canvas`, `S2HtmlSanitizer`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
+- **🔧 General Helpers** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2Canvas`, `S2HtmlSanitizer`, `S2WebPush`·`S2WebPushSender`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
 - **🗂️ Data Structures** — `S2LruMap` (LRU cache backed by `LinkedHashMap`)
 - **📑 PDF Post-processing** — `S2PdfUtil`: text, page number, image and QR stamps, watermarks, PDF and image merging, page count and page images (Apache PDFBox, optional)
 - **💬 Messages for Users** — failures a user may see carry a message key, shown in the request's language (English, Korean)
-- **🌐 Front-end** — `s2.util.js` (fetch, templates, forms, dialogs), `s2.date.js`, `s2.editor.js` (Tiptap rich-text editor), `s2.push.js` + `s2.push.sw.js` (Web Push), loading and drop-zone scripts with CSS (ES2020 modules)
+- **🌐 Front-end** — `s2.util.js` (fetch, templates, forms, dialogs), `s2.date.js`, `s2.editor.js` (Tiptap rich-text editor), `s2.push.js` + `s2.push.sw.js` (Web Push), `s2.pwa.js` (add to home screen), loading and drop-zone scripts with CSS (ES2020 modules)
 
 ---
 
@@ -376,6 +376,22 @@ Font title = BLACK.deriveFont(76f);
 canvas.drawLines(canvas.wrap(text, title, 1056, 2), title, Color.DARK_GRAY, 72, 140, 1.2f);
 canvas.roundRect(72, 520, 240, 60, 30, Color.BLACK, null, 0);  // pill
 byte[] png = canvas.toPng();
+```
+
+#### Web Push (`S2WebPush`, `S2WebPushSender`, `s2.push.js`, `s2.push.sw.js`)
+
+Sending needs no account or third-party library: the JDK encrypts the payload (RFC 8291 `aes128gcm`) and signs a VAPID
+header (RFC 8292). Make a key pair once (`S2WebPush.generateKeys()`) and keep it; pages subscribe with the public key
+through `S2Push.subscribe` and the service worker imports `s2.push.sw.js`, which shows the JSON below.
+
+```java
+S2WebPushSender sender = new S2WebPushSender(publicKey, privateKey, "mailto:admin@example.com"); // thread-safe, share it
+byte[] json = "{\"title\":\"Done\",\"body\":\"…\",\"url\":\"/items/1\"}".getBytes(UTF_8);
+switch (sender.send(endpoint, p256dh, auth, json, Duration.ofHours(24))) {
+    case SENT -> { }
+    case GONE -> repository.delete(subscription);   // 404·410: the subscription is gone
+    case FAILED -> { }                             // try again later
+}
 ```
 
 ---

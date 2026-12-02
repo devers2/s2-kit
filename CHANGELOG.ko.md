@@ -12,6 +12,10 @@
   `subscribe()` 는 클릭 때 권한을 묻고 예전 서버 키로 만든 구독은 바꿔 받음, `unsubscribe()`, `sync()` 는 구독을 정한 간격(기본 하루)에 한 번만 다시 보냄
   (구독 주소나 넘긴 key 가 바뀌면 바로 — 서버가 바뀌거나 사라진 구독을 바로잡고 오래 안 들어온 기기를 정리할 수 있게), `onMessage()` 는 열린 화면에 넘어온 푸시를 받음.
   `s2.push.sw.js`: 서비스 워커용 일반 스크립트(`importScripts`) — 받은 JSON(`title`·`body`·`url`·`tag` …)을 늘 알림으로 띄우고 열린 화면에도 넘기며, 누르면 그 주소 창을 열거나 앞으로 가져옴.
+- `S2WebPush` + `S2WebPushSender`: JDK 만으로 웹 푸시 보내기 — RFC 8291 `aes128gcm` 내용 암호화, RFC 8292 VAPID(ES256), 키 만들기·쌍 확인,
+  브라우저를 흉내 내는 시험용 `decrypt`. 보내기는 푸시 서비스에 POST 하고 `SENT`/`GONE`(404·410 — 구독을 지움)/`FAILED` 로 알려 줌.
+- `s2.pwa.js`(`S2Pwa`): "홈 화면에 추가" — 화면을 열 때 브라우저가 보내는 `beforeinstallprompt` 를 잡아 두었다가 버튼으로 설치 창을 띄움
+  (`canInstall()`, `install()`, `onInstallable()`), `isStandalone()`.
 - `s2.editor.js` + `css/s2.editor.css`: Tiptap 3 기반 서식 에디터(MIT 확장만, `js/vendor/tiptap.bundle.js` 로 묶어 처음 쓸 때 불러옴).
   도구 막대, 폼 입력칸 동기화, 글자 수 상한·표시, 버튼·붙여넣기·끌어 놓기로 사진을 콜백에 넘겨 올리기(README).
 - `tools/editor-bundle`: ES2021 이후 문법·API 가 남으면 묶음 빌드가 실패하고(목록 `src/test/js/es-after-2020.mjs` — 배포 JS 전체의 ES2020 시험도 같이 씀), Chromium 80 에서 에디터를 실제로 돌려 봄(`verify-legacy.mjs`). `update.sh <버전|latest>` 가 Tiptap 을 올리고 모두 돌림(절차는 `tools/editor-bundle/README.ko.md`).

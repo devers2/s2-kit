@@ -62,11 +62,11 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
   업로드를 백그라운드에서 보내고, 실패하면 멈춘 곳부터 이어서 다시 시도
 - **📄 페이징** — 목록/검색 UI를 위한 `S2PaginationInfo`, `S2PaginationTag`, `S2SearchVO` 제공
 - **🍃 Spring 유틸리티** — Spring 기반 앱을 위한 `S2ContextUtil`(AOP 조인포인트 파라미터), `S2AnnotationResolver`, `S2RestApiUtil`
-- **🔧 범용 헬퍼** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2Canvas`, `S2HtmlSanitizer`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
+- **🔧 범용 헬퍼** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2Canvas`, `S2HtmlSanitizer`, `S2WebPush`·`S2WebPushSender`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
 - **🗂️ 자료구조** — `S2LruMap` (`LinkedHashMap` 기반 LRU 캐시)
 - **📑 PDF 후처리** — `S2PdfUtil`: 텍스트·쪽 번호·이미지·QR 스탬프, 워터마크, PDF·이미지 병합, 쪽 수 조회와 쪽 이미지 변환 (Apache PDFBox, 선택)
 - **💬 사용자용 문구** — 사용자에게 보일 수 있는 실패는 메시지 키를 담아 요청 언어(영어·한국어)로 보여 줌
-- **🌐 프런트엔드** — `s2.util.js`(fetch·템플릿·폼·대화상자), `s2.date.js`, `s2.editor.js`(Tiptap 서식 에디터), `s2.push.js`·`s2.push.sw.js`(웹 푸시), 로딩·드롭존 스크립트와 CSS (ES2020 모듈)
+- **🌐 프런트엔드** — `s2.util.js`(fetch·템플릿·폼·대화상자), `s2.date.js`, `s2.editor.js`(Tiptap 서식 에디터), `s2.push.js`·`s2.push.sw.js`(웹 푸시), `s2.pwa.js`(홈 화면에 추가), 로딩·드롭존 스크립트와 CSS (ES2020 모듈)
 
 ---
 
@@ -369,6 +369,22 @@ Font title = BLACK.deriveFont(76f);
 canvas.drawLines(canvas.wrap(text, title, 1056, 2), title, Color.DARK_GRAY, 72, 140, 1.2f);
 canvas.roundRect(72, 520, 240, 60, 30, Color.BLACK, null, 0);  // 알약 모양
 byte[] png = canvas.toPng();
+```
+
+#### 웹 푸시 (`S2WebPush`, `S2WebPushSender`, `s2.push.js`, `s2.push.sw.js`)
+
+보내는 데 계정·외부 라이브러리가 필요 없습니다 — JDK 로 내용을 암호화(RFC 8291 `aes128gcm`)하고 VAPID 헤더(RFC 8292)에 서명합니다.
+키 쌍은 한 번 만들어(`S2WebPush.generateKeys()`) 계속 쓰고, 화면은 그 공개 키로 `S2Push.subscribe` 해 구독하며, 서비스 워커는
+`s2.push.sw.js` 를 불러 아래 JSON 을 알림으로 띄웁니다.
+
+```java
+S2WebPushSender sender = new S2WebPushSender(publicKey, privateKey, "mailto:admin@example.com"); // 스레드 안전 — 하나를 나눠 씀
+byte[] json = "{\"title\":\"끝났어요\",\"body\":\"…\",\"url\":\"/items/1\"}".getBytes(UTF_8);
+switch (sender.send(endpoint, p256dh, auth, json, Duration.ofHours(24))) {
+    case SENT -> { }
+    case GONE -> repository.delete(subscription);   // 404·410: 구독이 사라짐
+    case FAILED -> { }                             // 나중에 다시
+}
 ```
 
 ---
