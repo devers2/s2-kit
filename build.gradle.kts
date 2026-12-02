@@ -67,7 +67,7 @@ import io.github.devers2.buildsupport.S2BuildUtils
  * 새 버전 번호와 실행 당일의 릴리즈 날짜(YYYY-MM-DD)로 함께 자동 갱신됩니다.
  */
 group = "io.github.devers2.internal"
-version = "1.3.0"
+version = "2.2.1"
 
 // Shadow Plugin - Relocation 패키지 설정
 // ⚠️ 이 값을 설정해도 위 plugins{} 블록의 shadow alias가 함께 켜져 있지 않으면 아무 효과가 없다 (둘 다 켜야 함).
@@ -242,8 +242,14 @@ S2BuildUtils.updateCopyright(
  * 아티팩트 ID 접미사, 툴체인/source-target 호환성(javaVersion → releaseCompatibility),
  * Javadoc/Sources JAR, "mavenJava" Publication(POM 라이선스/개발자/SCM 포함),
  * CentralPortal 리포지토리 등록(+서명)을 한 번에 처리한다.
- * [참고] GitHub Packages(s2-packages) 배포가 다시 필요해지면 아래 한 줄만 추가하면 된다:
- *   S2BuildUtils.configureGitHubPackagesRepository(project, "devers2", "s2-kit")
+ * GitHub Packages(devers2/s2-packages — s2-util·s2-docflow 와 같은 공용 비공개 저장소)에도 올릴 수 있게 함께 등록한다.
+ *
+ * 실행 (대상을 반드시 골라서 실행한다. 되돌릴 수 없는 Central 배포가 섞이지 않도록 그냥 publish 는 막는다 — 맨 아래):
+ *   ./gradlew publishToMavenLocal        로컬 확인
+ *   ./gradlew publishToGitHubPackages    GitHub Packages (s2-packages, 비공개 — 지울 수 있음). 인증: gpr.user / gpr.key(write:packages)
+ *   ./gradlew publishToMavenCentral      Maven Central (Central Portal 업로드 후 포털에서 수동 배포 승인)
+ *   ./gradlew publish -PpublishAll=true  두 곳 모두 (정말 필요할 때만)
+ * 의존하는 s2-core(gradle/libs.versions.toml 의 s2-util 버전)가 같은 곳에 먼저 올라가 있어야 받아 쓸 수 있다.
  */
 S2BuildUtils.configureLibraryPublishing(
     project,
@@ -251,6 +257,7 @@ S2BuildUtils.configureLibraryPublishing(
     "S2 Kit - Shared Java and web modules (documents, files, paging, front-end) built on s2-util",
     "https://github.com/devers2/s2-kit"
 )
+S2BuildUtils.configureGitHubPackagesRepository(project, "devers2", "s2-packages")
 
 // JUnit 5(Jupiter) 플랫폼 사용 + 테스트 JVM 인코딩 강화 (S2BuildUtils.configureTestDefaults)
 S2BuildUtils.configureTestDefaults(project)
@@ -460,4 +467,35 @@ val jsTest by tasks.registering {
 
 tasks.named("check") {
     dependsOn(jsTest)
+}
+
+// --------------------------------------------------------------------------------------
+// [배포 대상 고르기] — 위 "실행" 주석 참고
+// --------------------------------------------------------------------------------------
+val githubPackagesTask = "publishMavenJavaPublicationToS2-packagesRepository"
+val centralTask = "publishMavenJavaPublicationToCentralPortalRepository"
+
+tasks.register("publishToGitHubPackages") {
+    group = "publishing"
+    description = "Publishes to GitHub Packages (devers2/s2-packages) | GitHub Packages(devers2/s2-packages)에 배포"
+    dependsOn(githubPackagesTask)
+}
+
+tasks.register("publishToMavenCentral") {
+    group = "publishing"
+    description = "Uploads to the Maven Central Portal | Maven Central Portal 에 업로드"
+    dependsOn(centralTask)
+}
+
+// A bare `publish` would go to both places at once | 그냥 publish 는 두 곳에 동시에 배포되므로 막는다
+gradle.taskGraph.whenReady {
+    val toCentral = allTasks.any { it.name == centralTask }
+    val toGitHub = allTasks.any { it.name == githubPackagesTask }
+    if (toCentral && toGitHub && findProperty("publishAll")?.toString() != "true") {
+        throw GradleException(
+            "배포 대상을 골라 주세요: ./gradlew publishToGitHubPackages 또는 ./gradlew publishToMavenCentral " +
+                "(두 곳 모두: ./gradlew publish -PpublishAll=true) | Choose a target: publishToGitHubPackages or " +
+                "publishToMavenCentral (both: publish -PpublishAll=true)"
+        )
+    }
 }
