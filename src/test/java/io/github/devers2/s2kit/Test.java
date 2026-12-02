@@ -18,7 +18,7 @@
  *
  * For more information, please see the LICENSE file in the root directory.
  */
-package io.github.devers2.s2util;
+package io.github.devers2.s2kit;
 
 import org.junit.jupiter.api.BeforeAll;
 

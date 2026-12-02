@@ -1,4 +1,4 @@
-package io.github.devers2.s2util;
+package io.github.devers2.s2kit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
