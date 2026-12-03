@@ -8,11 +8,14 @@ on:
 
 permissions:
   contents: read
+  # s2-core 등 Central 에 아직 없는 버전을 GitHub Packages(devers2/s2-packages)에서 받기 위함
+  # (패키지 설정 › Manage Actions access 에 이 저장소가 읽기로 들어가 있어야 함)
+  packages: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Checked out into s2-kit/ with no sibling s2-util, so s2-core comes from Maven Central | 형제 s2-util 없이 s2-kit/ 에 체크아웃하므로 s2-core 는 Maven Central 에서 받음
+    # Checked out into s2-kit/ with no sibling s2-util, so s2-core comes from Maven Central, or GitHub Packages if not there yet | 형제 s2-util 없이 s2-kit/ 에 체크아웃하므로 s2-core 는 Maven Central(없으면 GitHub Packages)에서 받음
     defaults:
       run:
         working-directory: s2-kit
@@ -48,6 +51,8 @@ jobs:
         run: chmod +x gradlew
       - name: Build and Test
         env:
+          # build.gradle.kts 의 s2Packages 저장소 인증(GITHUB_ACTOR 는 기본으로 있음)
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Java 17 작업은 컴파일(툴체인 JDK 21, --release 17)은 그대로 두고 시험만 JDK 17 에서 실행한다 (s2-util 과 같은 방식).
           # JDK 21 이 나중에 설치되어 JAVA_HOME 을 덮어쓰므로, 이 설정이 없으면 시험이 JDK 21 로 돈다.
           # JAVA_HOME_17_X64 는 setup-java 가 내보내는 JDK 17 경로 — Gradle 이 다운로드 없이 찾게 한다.
