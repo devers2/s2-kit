@@ -13,7 +13,9 @@ The version number now follows s2-util, which it is used with (2.2.1 comes after
 - `s2.image.js` (`S2Image`): `isImage()` and `imageFiles()` recognise photos by extension when the phone sends no file type
   (Android "My Files" and similar). `shrink()` scales a photo down in the browser before upload (long side 2048 by default) and
   re-encodes it as JPEG, so a phone photo of several MB becomes a few hundred KB and formats the browser can read, such as HEIC,
-  become JPEG. Formats it cannot read, GIFs and already small JPEG/PNG files are returned as they are.
+  become JPEG. Formats it cannot read, GIFs and already small JPEG/PNG files are returned as they are. With `maxBytes`, a
+  result larger than that is encoded again at quality 0.75 and 0.65 (match it to the byte limit of `sanitizeToFit` so the
+  server does not compress it again).
 - `S2S3FileManagerImpl` + `S2S3Options`: `FileManager` for AWS S3 and S3-compatible stores (Oracle Cloud Object Storage,
   Cloudflare R2, MinIO ...) — endpoint, region, bucket, keys, path-style and key prefix are the only settings. Same rules as the
   local and SFTP managers (no overwrite without `overwrite`, using a conditional write; names cannot leave `savePath`;
@@ -47,7 +49,8 @@ The version number now follows s2-util, which it is used with (2.2.1 comes after
 - `S2ImageUtil.sanitizeToFit`: keeps no metadata like `reencodeToFit`, but a JPEG or PNG that is already small and upright
   is fully decoded as a check and then only stripped of EXIF, XMP, comments, text chunks and trailing data, leaving the
   image data untouched (lossless, so photos shrunk in the browser are not compressed twice). When it must re-encode, it
-  writes JPEG unless the image has transparency, otherwise PNG.
+  writes JPEG unless the image has transparency, otherwise PNG. `sanitizeToFit(image, w, h, losslessMaxBytes)` also
+  re-encodes a fitting file larger than that many bytes, and keeps the stripped original if re-encoding does not make it smaller.
 - `licenses/NOTICE` lists jsoup and the Tiptap bundle; the bundle's license texts are in `vendor/tiptap.bundle.LICENSES.txt`.
 
 ### Changed

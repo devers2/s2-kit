@@ -12,7 +12,8 @@
 
 - `s2.image.js`(`S2Image`): `isImage()`·`imageFiles()` 는 휴대폰이 파일 형식을 비워 넘겨도(안드로이드 "내 파일" 등) 확장자로 사진을 알아봄.
   `shrink()` 는 올리기 전에 브라우저에서 긴 변을 줄이고(기본 2048) JPEG 로 다시 저장 — 휴대폰 사진 수 MB 가 수백 KB 가 되고, 브라우저가 읽을 수 있으면
-  HEIC 등도 JPEG 로 바뀜. 읽지 못하는 형식·GIF·이미 작은 JPEG/PNG 는 원본 그대로.
+  HEIC 등도 JPEG 로 바뀜. 읽지 못하는 형식·GIF·이미 작은 JPEG/PNG 는 원본 그대로. `maxBytes` 를 주면 결과가 그보다 클 때 품질을 0.75·0.65 로
+  낮춰 다시 저장(서버 `sanitizeToFit` 의 바이트 기준과 맞추면 서버가 다시 압축하지 않음).
 - `S2S3FileManagerImpl` + `S2S3Options`: AWS S3 와 S3 호환 저장소(Oracle Cloud Object Storage, Cloudflare R2, MinIO 등)용
   `FileManager` — 설정은 접속 주소·리전·버킷·키·경로 방식·키 접두어뿐. 로컬·SFTP 와 같은 규칙(`overwrite` 가 아니면 조건부 쓰기로 덮어쓰지 않음,
   이름이 `savePath` 를 벗어날 수 없음, 없는 객체는 `s2kit.file.notFound`). AWS SDK 는 선택 의존성(`software.amazon.awssdk:s3`,
@@ -34,7 +35,8 @@
 - `S2ImageUtil.reencodeToFit`: 항상 다시 저장해(GPS 위치 같은 EXIF 정보 제거) 크기 상한에 맞춤.
 - `S2ImageUtil.sanitizeToFit`: `reencodeToFit` 처럼 메타데이터를 남기지 않지만, 이미 작고 바로 선 JPEG·PNG 는 끝까지 풀어 확인한 뒤
   그림 데이터는 그대로 두고 EXIF·XMP·주석·글 조각·끝 뒤 데이터만 뗌(무손실 — 브라우저에서 줄인 사진을 두 번 압축하지 않음).
-  다시 저장해야 할 때는 투명한 부분이 없으면 JPEG, 있으면 PNG.
+  다시 저장해야 할 때는 투명한 부분이 없으면 JPEG, 있으면 PNG. `sanitizeToFit(image, w, h, losslessMaxBytes)` 는 크기 안이라도 이 바이트를
+  넘으면 다시 저장하고, 그래도 작아지지 않으면 메타데이터만 뗀 원본을 씀.
 - `licenses/NOTICE` 에 jsoup·Tiptap 묶음을 적고, 묶음의 라이선스 원문은 `vendor/tiptap.bundle.LICENSES.txt` 에 둠.
 
 ### 변경

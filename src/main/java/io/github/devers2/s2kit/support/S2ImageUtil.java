@@ -249,7 +249,7 @@ public class S2ImageUtil {
      * @throws S2RuntimeException 이미지가 아니거나 {@link #MAX_PIXELS}를 넘을 때
      */
     public static byte[] resizeToFit(byte[] image, int maxWidth, int maxHeight) {
-        return fit(image, maxWidth, maxHeight, FitMode.RESIZE);
+        return fit(image, maxWidth, maxHeight, FitMode.RESIZE, Long.MAX_VALUE);
     }
 
     /**
@@ -272,7 +272,7 @@ public class S2ImageUtil {
      * @throws S2RuntimeException If not an image or larger than {@link #MAX_PIXELS} | 이미지가 아니거나 {@link #MAX_PIXELS}를 넘을 때
      */
     public static byte[] reencodeToFit(byte[] image, int maxWidth, int maxHeight) {
-        return fit(image, maxWidth, maxHeight, FitMode.REENCODE);
+        return fit(image, maxWidth, maxHeight, FitMode.REENCODE, Long.MAX_VALUE);
     }
 
     /**
@@ -300,7 +300,31 @@ public class S2ImageUtil {
      * @throws S2RuntimeException If not an image or larger than {@link #MAX_PIXELS} | 이미지가 아니거나 {@link #MAX_PIXELS}를 넘을 때
      */
     public static byte[] sanitizeToFit(byte[] image, int maxWidth, int maxHeight) {
-        return fit(image, maxWidth, maxHeight, FitMode.SANITIZE);
+        return fit(image, maxWidth, maxHeight, FitMode.SANITIZE, Long.MAX_VALUE);
+    }
+
+    /**
+     * Same as {@link #sanitizeToFit(byte[], int, int)}, but a JPEG or PNG larger than {@code losslessMaxBytes} is re-encoded
+     * even when it already fits (an oversized file served to every viewer). If re-encoding does not make it smaller, the
+     * metadata-stripped original is kept, so a file is never compressed again for nothing.
+     * <p>
+     * <b>[한국어 설명]</b>
+     * </p>
+     * {@link #sanitizeToFit(byte[], int, int)} 와 같지만, 크기 안이라도 {@code losslessMaxBytes} 를 넘는 JPEG·PNG 는 다시 저장한다
+     * (보는 사람마다 내려받는 지나치게 큰 파일). 다시 저장해도 작아지지 않으면 메타데이터만 뗀 원본을 쓴다 — 쓸모없이 다시 압축하지 않는다.
+     *
+     * @param image            Image bytes | 이미지 바이트
+     * @param maxWidth         Maximum width in pixels | 최대 너비 (픽셀)
+     * @param maxHeight        Maximum height in pixels | 최대 높이 (픽셀)
+     * @param losslessMaxBytes Largest file kept without re-encoding | 다시 저장하지 않고 둘 최대 파일 크기 (바이트)
+     * @return JPEG or PNG bytes without metadata | 메타데이터가 없는 JPEG 또는 PNG 바이트
+     * @throws S2RuntimeException If not an image or larger than {@link #MAX_PIXELS} | 이미지가 아니거나 {@link #MAX_PIXELS}를 넘을 때
+     */
+    public static byte[] sanitizeToFit(byte[] image, int maxWidth, int maxHeight, long losslessMaxBytes) {
+        if (losslessMaxBytes < 1) {
+            throw new IllegalArgumentException("losslessMaxBytes must be at least 1: " + losslessMaxBytes);
+        }
+        return fit(image, maxWidth, maxHeight, FitMode.SANITIZE, losslessMaxBytes);
     }
 
     /* RESIZE: 바꿀 것이 없으면 원본, REENCODE: 늘 다시 저장(형식 유지), SANITIZE: 무손실로 메타데이터만 떼거나 다시 저장(불투명하면 JPEG) */
@@ -308,7 +332,7 @@ public class S2ImageUtil {
         RESIZE, REENCODE, SANITIZE
     }
 
-    private static byte[] fit(byte[] image, int maxWidth, int maxHeight, FitMode mode) {
+    private static byte[] fit(byte[] image, int maxWidth, int maxHeight, FitMode mode, long losslessMaxBytes) {
         Objects.requireNonNull(image, "image");
         if (maxWidth < 1 || maxHeight < 1) {
             throw new IllegalArgumentException("The maximum size must be at least 1: " + maxWidth + "x" + maxHeight);
@@ -324,6 +348,8 @@ public class S2ImageUtil {
             }
             var reader = readers.next();
             BufferedImage decoded;
+            /* 바이트 기준을 넘어 다시 저장할 때, 결과가 더 크면 대신 쓸 무손실 결과 */
+            byte[] losslessFallback = null;
             String format;
             try {
                 reader.setInput(imageInput, true, true);
@@ -347,9 +373,10 @@ public class S2ImageUtil {
                         // 그림 데이터가 끝까지 풀리는지 확인한 뒤 메타데이터만 뗀다 — 다시 압축하지 않는다
                         var full = reader.read(0);
                         var stripped = format.equals("png") ? stripPngMetadata(image) : stripJpegMetadata(image);
-                        if (stripped != null) {
+                        if (stripped != null && stripped.length <= losslessMaxBytes) {
                             return stripped;
                         }
+                        losslessFallback = stripped;
                         // 구조를 못 따라가면 이미 푼 그림을 다시 저장한다(입력은 앞으로만 읽으므로 다시 읽지 않음)
                         decoded = full;
                     } else {
@@ -373,7 +400,8 @@ public class S2ImageUtil {
             }
             decoded = applyOrientation(decoded, orientation);
             var jpeg = mode == FitMode.SANITIZE ? !decoded.getColorModel().hasAlpha() : format.equals("jpeg") || format.equals("jpg");
-            return encode(decoded, jpeg ? "jpg" : "png");
+            var encoded = encode(decoded, jpeg ? "jpg" : "png");
+            return losslessFallback != null && losslessFallback.length <= encoded.length ? losslessFallback : encoded;
         } catch (IOException e) {
             throw new S2RuntimeException("Cannot fit the image size: " + e.getMessage(), e);
         }

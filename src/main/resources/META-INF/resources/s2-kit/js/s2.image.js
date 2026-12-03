@@ -48,8 +48,12 @@ const IMAGE_EXTENSIONS = /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp)$/i;
 const DEFAULTS = {
   maxSide: 2048, // 긴 변(px)
   quality: 0.85, // JPEG 품질
-  keepUnder: 1024 * 1024 // 이미 작은 JPEG·PNG 는 이 크기(바이트) 이하면 그대로 둔다
+  keepUnder: 1024 * 1024, // 이미 작은 JPEG·PNG 는 이 크기(바이트) 이하면 그대로 둔다
+  maxBytes: 0 // 결과가 이보다 크면 품질을 낮춰 다시 저장(0 이면 하지 않음) — 서버의 무손실 상한과 맞추면 서버가 다시 압축하지 않는다
 };
+
+/** maxBytes 를 넘을 때 차례로 시도하는 품질 — 이보다 낮추면 휴대폰 화면에서도 뭉개짐이 보인다 */
+const FALLBACK_QUALITIES = [0.75, 0.65];
 
 /** 다시 그리지 않고 그대로 보내도 되는 형식 — 움직이는 GIF 는 그림 한 장으로 바뀌므로 그대로 */
 const KEEP_AS_IS = /^image\/gif$/i;
@@ -93,7 +97,8 @@ export const S2Image = {
    * 원본을 그대로 돌려준다. 투명한 부분은 흰색이 된다. 사진의 회전 정보(EXIF)는 브라우저가 적용한 방향 그대로 그린다.
    *
    * @param {File} file
-   * @param {{maxSide?: number, quality?: number, keepUnder?: number}} [options]
+   * @param {{maxSide?: number, quality?: number, keepUnder?: number, maxBytes?: number}} [options]
+   *   maxBytes: 결과가 이보다 크면 품질을 0.75, 0.65 로 낮춰 다시 저장한다(그래도 크면 가장 작은 결과). 0 이면 하지 않는다
    * @returns {Promise<File>} 줄인 파일(이름 확장자 .jpg) 또는 원본
    */
   async shrink(file, options) {
@@ -121,7 +126,13 @@ export const S2Image = {
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', opts.quality));
+    const encode = (quality) => new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    let blob = await encode(opts.quality);
+    for (const quality of FALLBACK_QUALITIES) {
+      if (!blob || !opts.maxBytes || blob.size <= opts.maxBytes || quality >= opts.quality) break;
+      const smaller = await encode(quality);
+      if (smaller && smaller.size < blob.size) blob = smaller;
+    }
     if (!blob || (scale === 1 && webSafe && blob.size >= file.size)) return file;
     return new File([blob], S2Image.jpegName(file.name), { type: 'image/jpeg', lastModified: file.lastModified || Date.now() });
   },

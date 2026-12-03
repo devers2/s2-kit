@@ -134,6 +134,27 @@ class S2ImageSanitizeTest {
     }
 
     @Test
+    void 바이트_기준을_넘으면_크기_안이라도_다시_저장한다() throws Exception {
+        // 사진 같은 내용의 PNG 는 크다 — 불투명하므로 JPEG 로 다시 저장되어 작아진다
+        byte[] png = write(noise(800, 600, BufferedImage.TYPE_INT_RGB), "png");
+        byte[] clean = S2ImageUtil.sanitizeToFit(png, 2048, 2048, 100_000);
+        assertTrue((clean[0] & 0xFF) == 0xFF && (clean[1] & 0xFF) == 0xD8, "JPEG");
+        assertTrue(clean.length < png.length);
+        // 기준 안이면 지금처럼 무손실
+        assertArrayEquals(png, S2ImageUtil.sanitizeToFit(png, 2048, 2048, png.length));
+    }
+
+    @Test
+    void 다시_저장해도_작아지지_않으면_메타데이터만_뗀_원본을_쓴다() throws Exception {
+        // 투명 PNG 는 다시 저장해도 PNG — 잡음은 더 줄지 않으므로 원본(정리본)을 쓴다
+        byte[] plain = write(noise(300, 200, BufferedImage.TYPE_INT_ARGB), "png");
+        byte[] dirty = insertPngChunk(plain, "tEXt", "Comment\0GPS-LOCATION");
+        byte[] clean = S2ImageUtil.sanitizeToFit(dirty, 2048, 2048, 1);
+        assertTrue(clean.length <= plain.length);
+        assertFalse(contains(clean, "GPS-LOCATION"));
+    }
+
+    @Test
     void 그림_데이터가_깨졌으면_거절한다() throws Exception {
         byte[] plain = write(noise(300, 200, BufferedImage.TYPE_INT_RGB), "png");
         byte[] broken = java.util.Arrays.copyOf(plain, plain.length / 2);

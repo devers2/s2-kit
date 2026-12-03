@@ -379,7 +379,7 @@ private static final S2HtmlSanitizer SANITIZER = S2HtmlSanitizer.editor("/files/
 String safe = SANITIZER.sanitize(request.body());
 String text = SANITIZER.toPlainText(safe);                    // for search, previews, length checks
 byte[] image = S2ImageUtil.reencodeToFit(uploaded, 2048, 2048);
-byte[] photo = S2ImageUtil.sanitizeToFit(uploaded, 2048, 2048);  // shrunk in the browser — no second lossy encode
+byte[] photo = S2ImageUtil.sanitizeToFit(uploaded, 2048, 2048, 2 * 1024 * 1024);  // shrunk in the browser — no second encode under 2 MB
 ```
 
 The bundle is rebuilt with `tools/editor-bundle/build.sh` (exact versions in its `package.json`). The script rewrites the
