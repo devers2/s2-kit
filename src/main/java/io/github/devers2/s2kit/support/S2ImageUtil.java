@@ -28,12 +28,14 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -247,7 +249,7 @@ public class S2ImageUtil {
      * @throws S2RuntimeException 이미지가 아니거나 {@link #MAX_PIXELS}를 넘을 때
      */
     public static byte[] resizeToFit(byte[] image, int maxWidth, int maxHeight) {
-        return fit(image, maxWidth, maxHeight, false);
+        return fit(image, maxWidth, maxHeight, FitMode.RESIZE);
     }
 
     /**
@@ -270,10 +272,43 @@ public class S2ImageUtil {
      * @throws S2RuntimeException If not an image or larger than {@link #MAX_PIXELS} | 이미지가 아니거나 {@link #MAX_PIXELS}를 넘을 때
      */
     public static byte[] reencodeToFit(byte[] image, int maxWidth, int maxHeight) {
-        return fit(image, maxWidth, maxHeight, true);
+        return fit(image, maxWidth, maxHeight, FitMode.REENCODE);
     }
 
-    private static byte[] fit(byte[] image, int maxWidth, int maxHeight, boolean alwaysEncode) {
+    /**
+     * Like {@link #reencodeToFit(byte[], int, int)} — fits the size, turns upright and never keeps metadata — but avoids a
+     * second lossy encode: a JPEG or PNG that is already small enough and upright is checked by decoding it fully, then only
+     * its metadata is removed without touching the image data (lossless). Use it for uploads that were already shrunk in the
+     * browser ({@code s2.image.js}).
+     * <p>
+     * <b>[한국어 설명]</b>
+     * </p>
+     * {@link #reencodeToFit(byte[], int, int)} 처럼 크기를 맞추고 바로 세우며 메타데이터를 남기지 않지만, 두 번 손실 압축하지 않는다.
+     * 이미 작고 바로 서 있는 JPEG·PNG 는 끝까지 풀어 보아 이미지인지 확인한 뒤, 그림 데이터는 그대로 두고 메타데이터만 떼어 낸다(무손실).
+     * 브라우저에서 이미 줄여 올린 사진({@code s2.image.js})에 쓴다.
+     * <ul>
+     * <li>떼어 내는 것: JPEG 의 EXIF·XMP(APP1)·그 밖의 APPn·주석, PNG 의 글 조각(tEXt·zTXt·iTXt)·eXIf·tIME 등 표시에 필요 없는 조각,
+     * 그리고 끝 표시 뒤에 붙은 데이터. 남기는 것: 그림 데이터와 색 정보(JFIF·ICC 프로필, PNG 의 gAMA·cHRM·sRGB·iCCP·tRNS 등).</li>
+     * <li>다시 저장해야 할 때(크기를 넘음·회전 정보가 있음·JPEG/PNG 가 아님): 투명한 부분이 없으면 JPEG(품질 {@link #JPEG_QUALITY}),
+     * 있으면 PNG. 움직이는 GIF 는 첫 장면만 남는다.</li>
+     * </ul>
+     *
+     * @param image     Image bytes | 이미지 바이트
+     * @param maxWidth  Maximum width in pixels | 최대 너비 (픽셀)
+     * @param maxHeight Maximum height in pixels | 최대 높이 (픽셀)
+     * @return JPEG or PNG bytes without metadata (a new array) | 메타데이터가 없는 JPEG 또는 PNG 바이트 (새 배열)
+     * @throws S2RuntimeException If not an image or larger than {@link #MAX_PIXELS} | 이미지가 아니거나 {@link #MAX_PIXELS}를 넘을 때
+     */
+    public static byte[] sanitizeToFit(byte[] image, int maxWidth, int maxHeight) {
+        return fit(image, maxWidth, maxHeight, FitMode.SANITIZE);
+    }
+
+    /* RESIZE: 바꿀 것이 없으면 원본, REENCODE: 늘 다시 저장(형식 유지), SANITIZE: 무손실로 메타데이터만 떼거나 다시 저장(불투명하면 JPEG) */
+    private enum FitMode {
+        RESIZE, REENCODE, SANITIZE
+    }
+
+    private static byte[] fit(byte[] image, int maxWidth, int maxHeight, FitMode mode) {
         Objects.requireNonNull(image, "image");
         if (maxWidth < 1 || maxHeight < 1) {
             throw new IllegalArgumentException("The maximum size must be at least 1: " + maxWidth + "x" + maxHeight);
@@ -304,22 +339,40 @@ public class S2ImageUtil {
                 int limitW = quarter ? maxHeight : maxWidth;
                 int limitH = quarter ? maxWidth : maxHeight;
                 var scale = Math.min(1.0, Math.min((double) limitW / width, (double) limitH / height));
-                if (!alwaysEncode && scale >= 1.0 && orientation <= 1) {
-                    return image;
+                if (scale >= 1.0 && orientation <= 1) {
+                    if (mode == FitMode.RESIZE) {
+                        return image;
+                    }
+                    if (mode == FitMode.SANITIZE && (format.equals("jpeg") || format.equals("png"))) {
+                        // 그림 데이터가 끝까지 풀리는지 확인한 뒤 메타데이터만 뗀다 — 다시 압축하지 않는다
+                        var full = reader.read(0);
+                        var stripped = format.equals("png") ? stripPngMetadata(image) : stripJpegMetadata(image);
+                        if (stripped != null) {
+                            return stripped;
+                        }
+                        // 구조를 못 따라가면 이미 푼 그림을 다시 저장한다(입력은 앞으로만 읽으므로 다시 읽지 않음)
+                        decoded = full;
+                    } else {
+                        decoded = null;
+                    }
+                } else {
+                    decoded = null;
                 }
-                var param = reader.getDefaultReadParam();
-                // Read at 1/2, 1/4 ... while still at least the target size | 목표 크기 이상인 범위에서 1/2, 1/4 ... 로 읽음
-                var step = Integer.highestOneBit(Math.max(1, (int) Math.floor(1 / scale)));
-                if (step > 1) {
-                    param.setSourceSubsampling(step, step, 0, 0);
+                if (decoded == null) {
+                    var param = reader.getDefaultReadParam();
+                    // Read at 1/2, 1/4 ... while still at least the target size | 목표 크기 이상인 범위에서 1/2, 1/4 ... 로 읽음
+                    var step = Integer.highestOneBit(Math.max(1, (int) Math.floor(1 / scale)));
+                    if (step > 1) {
+                        param.setSourceSubsampling(step, step, 0, 0);
+                    }
+                    decoded = reader.read(0, param);
                 }
-                decoded = reader.read(0, param);
                 decoded = resize(decoded, (int) Math.round(width * scale), (int) Math.round(height * scale), true);
             } finally {
                 reader.dispose();
             }
             decoded = applyOrientation(decoded, orientation);
-            var jpeg = format.equals("jpeg") || format.equals("jpg");
+            var jpeg = mode == FitMode.SANITIZE ? !decoded.getColorModel().hasAlpha() : format.equals("jpeg") || format.equals("jpg");
             return encode(decoded, jpeg ? "jpg" : "png");
         } catch (IOException e) {
             throw new S2RuntimeException("Cannot fit the image size: " + e.getMessage(), e);
@@ -559,6 +612,124 @@ public class S2ImageUtil {
             graphics.dispose();
         }
         return output;
+    }
+
+    /**
+     * JPEG without metadata segments: keeps SOI, JFIF (APP0), ICC profile (APP2), tables, frames and scans up to EOI; drops
+     * EXIF/XMP (APP1), other APPn, comments and anything after EOI. {@code null} when the structure is not as expected.
+     * <p>
+     * <b>[한국어 설명]</b>
+     * </p>
+     * 메타데이터 조각을 뺀 JPEG — SOI·JFIF(APP0)·ICC 프로필(APP2)·표·프레임·스캔을 EOI 까지 남기고, EXIF·XMP(APP1)·그 밖의 APPn·주석·EOI 뒤
+     * 데이터를 뺀다. 구조가 예상과 다르면 {@code null}(호출한 쪽이 다시 저장).
+     */
+    static byte[] stripJpegMetadata(byte[] jpeg) {
+        if (jpeg.length < 4 || (jpeg[0] & 0xFF) != 0xFF || (jpeg[1] & 0xFF) != 0xD8) {
+            return null;
+        }
+        var out = new ByteArrayOutputStream(jpeg.length);
+        out.write(0xFF);
+        out.write(0xD8);
+        int pos = 2;
+        while (pos + 2 <= jpeg.length) {
+            if ((jpeg[pos] & 0xFF) != 0xFF) {
+                return null;
+            }
+            int marker = jpeg[pos + 1] & 0xFF;
+            if (marker == 0xFF) { // 채움 바이트
+                pos++;
+                continue;
+            }
+            if (marker == 0xD9) { // EOI — 뒤에 붙은 데이터는 버린다
+                out.write(0xFF);
+                out.write(0xD9);
+                return out.toByteArray();
+            }
+            if (pos + 4 > jpeg.length) {
+                return null;
+            }
+            int length = ((jpeg[pos + 2] & 0xFF) << 8) | (jpeg[pos + 3] & 0xFF);
+            int end = pos + 2 + length;
+            if (length < 2 || end > jpeg.length) {
+                return null;
+            }
+            boolean drop = marker == 0xFE || (marker >= 0xE1 && marker <= 0xEF && marker != 0xE2);
+            if (marker == 0xE2 && !startsWith(jpeg, pos + 4, end, "ICC_PROFILE\0")) {
+                drop = true; // APP2 중 색 정보(ICC)만 남긴다
+            }
+            if (!drop) {
+                out.write(jpeg, pos, end - pos);
+            }
+            pos = end;
+            if (marker == 0xDA) { // SOS — 다음 표시(RST 제외)까지가 압축된 그림 데이터
+                int scan = pos;
+                while (scan + 1 < jpeg.length) {
+                    if ((jpeg[scan] & 0xFF) == 0xFF) {
+                        int next = jpeg[scan + 1] & 0xFF;
+                        if (next != 0x00 && (next < 0xD0 || next > 0xD7)) {
+                            break;
+                        }
+                    }
+                    scan++;
+                }
+                if (scan + 1 >= jpeg.length) {
+                    return null;
+                }
+                out.write(jpeg, pos, scan - pos);
+                pos = scan;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * PNG with only the chunks needed to show it: IHDR, PLTE, IDAT, IEND and colour/transparency chunks (tRNS, gAMA, cHRM,
+     * sRGB, iCCP, sBIT, pHYs). Text, eXIf, tIME and any other chunk are dropped, as is anything after IEND. {@code null} when
+     * the structure is not as expected.
+     * <p>
+     * <b>[한국어 설명]</b>
+     * </p>
+     * 표시에 필요한 조각만 남긴 PNG — IHDR·PLTE·IDAT·IEND 와 색·투명 조각(tRNS·gAMA·cHRM·sRGB·iCCP·sBIT·pHYs). 글 조각·eXIf·tIME 등
+     * 나머지와 IEND 뒤 데이터는 뺀다. 구조가 예상과 다르면 {@code null}.
+     */
+    static byte[] stripPngMetadata(byte[] png) {
+        if (png.length < 8 || (png[0] & 0xFF) != 0x89 || png[1] != 'P' || png[2] != 'N' || png[3] != 'G') {
+            return null;
+        }
+        var out = new ByteArrayOutputStream(png.length);
+        out.write(png, 0, 8);
+        int pos = 8;
+        while (pos + 12 <= png.length) {
+            long length = ((png[pos] & 0xFFL) << 24) | ((png[pos + 1] & 0xFF) << 16) | ((png[pos + 2] & 0xFF) << 8) | (png[pos + 3] & 0xFF);
+            long end = pos + 12 + length;
+            if (end > png.length) {
+                return null;
+            }
+            var type = new String(png, pos + 4, 4, StandardCharsets.US_ASCII);
+            if (KEPT_PNG_CHUNKS.contains(type)) {
+                out.write(png, pos, (int) (end - pos));
+            }
+            pos = (int) end;
+            if (type.equals("IEND")) {
+                return out.toByteArray();
+            }
+        }
+        return null;
+    }
+
+    private static final Set<String> KEPT_PNG_CHUNKS = Set.of("IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA",
+            "cHRM", "sRGB", "iCCP", "sBIT", "pHYs");
+
+    private static boolean startsWith(byte[] bytes, int from, int end, String ascii) {
+        if (from + ascii.length() > end) {
+            return false;
+        }
+        for (int i = 0; i < ascii.length(); i++) {
+            if (bytes[from + i] != (byte) ascii.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

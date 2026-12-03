@@ -10,6 +10,9 @@
 
 ### 추가
 
+- `s2.image.js`(`S2Image`): `isImage()`·`imageFiles()` 는 휴대폰이 파일 형식을 비워 넘겨도(안드로이드 "내 파일" 등) 확장자로 사진을 알아봄.
+  `shrink()` 는 올리기 전에 브라우저에서 긴 변을 줄이고(기본 2048) JPEG 로 다시 저장 — 휴대폰 사진 수 MB 가 수백 KB 가 되고, 브라우저가 읽을 수 있으면
+  HEIC 등도 JPEG 로 바뀜. 읽지 못하는 형식·GIF·이미 작은 JPEG/PNG 는 원본 그대로.
 - `S2S3FileManagerImpl` + `S2S3Options`: AWS S3 와 S3 호환 저장소(Oracle Cloud Object Storage, Cloudflare R2, MinIO 등)용
   `FileManager` — 설정은 접속 주소·리전·버킷·키·경로 방식·키 접두어뿐. 로컬·SFTP 와 같은 규칙(`overwrite` 가 아니면 조건부 쓰기로 덮어쓰지 않음,
   이름이 `savePath` 를 벗어날 수 없음, 없는 객체는 `s2kit.file.notFound`). AWS SDK 는 선택 의존성(`software.amazon.awssdk:s3`,
@@ -29,10 +32,14 @@
 - `S2Canvas`: 링크 미리보기 카드처럼 서버가 그리는 이미지용 그리기 판 — 꽉 채운 사진, 둥근 상자, 낱말 단위 줄바꿈(한국어 낱말을 쪼개지 않음)과 말줄임표, 함께 둔 글꼴 파일 읽기, PNG 저장.
 - `S2Util.copyText(text)`: 클립보드에 복사(보안 연결은 Clipboard API, 사내망 http 처럼 못 쓰는 곳은 골라 복사하는 방식으로 대신)하고 성공 여부를 돌려줌.
 - `S2ImageUtil.reencodeToFit`: 항상 다시 저장해(GPS 위치 같은 EXIF 정보 제거) 크기 상한에 맞춤.
+- `S2ImageUtil.sanitizeToFit`: `reencodeToFit` 처럼 메타데이터를 남기지 않지만, 이미 작고 바로 선 JPEG·PNG 는 끝까지 풀어 확인한 뒤
+  그림 데이터는 그대로 두고 EXIF·XMP·주석·글 조각·끝 뒤 데이터만 뗌(무손실 — 브라우저에서 줄인 사진을 두 번 압축하지 않음).
+  다시 저장해야 할 때는 투명한 부분이 없으면 JPEG, 있으면 PNG.
 - `licenses/NOTICE` 에 jsoup·Tiptap 묶음을 적고, 묶음의 라이선스 원문은 `vendor/tiptap.bundle.LICENSES.txt` 에 둠.
 
 ### 변경
 
+- `s2.editor.js`: 사진 버튼으로 고른 파일 중 사진이 하나도 없으면 조용히 끝내지 않고 `onError` 로 알림(`labels.notImage`). 사진 판정은 `S2Image.isImage`(형식이 비면 확장자).
 - `S2Util.fetch` 는 오류 응답에 `message` 가 없으면 RFC 9457 문제 응답(Spring `ProblemDetail` 등)의 `detail` 을 오류 메시지로 쓴다(전에는 JSON 전체 문자열).
 
 ### 제거

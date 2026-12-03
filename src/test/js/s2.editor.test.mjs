@@ -21,8 +21,10 @@ test('safeLinkUrl rejects other schemes and broken addresses', () => {
 });
 
 test('imageFiles keeps only image files', () => {
-  const files = [{ name: 'a.png', type: 'image/png' }, { name: 'b.txt', type: 'text/plain' }, { name: 'c', type: '' }, { name: 'd.webp', type: 'image/webp' }];
-  assert.deepEqual(S2Editor.imageFiles({ files }).map((f) => f.name), ['a.png', 'd.webp']);
+  const files = [{ name: 'a.png', type: 'image/png' }, { name: 'b.txt', type: 'text/plain' }, { name: 'c', type: '' }, { name: 'd.webp', type: 'image/webp' },
+    { name: '20261204_101500.jpg', type: '' }];
+  // 형식이 빈 파일은 확장자로 본다(안드로이드 "내 파일" 등)
+  assert.deepEqual(S2Editor.imageFiles({ files }).map((f) => f.name), ['a.png', 'd.webp', '20261204_101500.jpg']);
   assert.deepEqual(S2Editor.imageFiles(null), []);
   assert.deepEqual(S2Editor.imageFiles({}), []);
 });

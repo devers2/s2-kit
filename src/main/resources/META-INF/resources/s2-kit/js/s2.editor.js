@@ -42,6 +42,8 @@
  * @version 1.0
  */
 
+import { S2Image } from './s2.image.js';
+
 /** Toolbar buttons in default order | 기본 도구 막대 버튼(순서대로) */
 const DEFAULT_TOOLBAR = ['bold', 'italic', 'underline', 'h2', 'h3', 'bulletList', 'orderedList', 'blockquote', 'link', 'image', 'undo', 'redo'];
 
@@ -60,7 +62,8 @@ const DEFAULT_LABELS = {
   undo: '되돌리기',
   redo: '다시 하기',
   linkPrompt: '링크 주소(비우면 링크를 지웁니다)',
-  uploadFailed: '사진을 올리지 못했습니다.'
+  uploadFailed: '사진을 올리지 못했습니다.',
+  notImage: '사진 파일만 넣을 수 있습니다.'
 };
 
 /** Line icon (24px grid, currentColor) | 선 아이콘 — 글꼴(이모지)에 기대지 않는다 */
@@ -116,7 +119,7 @@ export class S2Editor {
    * @param {Function} [options.uploadImage] - (file) => Promise<string 주소>. 없으면 사진 버튼을 숨기고 붙여넣은 사진도 넣지 않는다
    * @param {Function} [options.promptLink] - (현재 주소) => Promise<string|null>. 기본은 window.prompt
    * @param {Function} [options.onChange] - (S2Editor) => void, 내용이 바뀔 때마다
-   * @param {Function} [options.onError] - (error) => void, 사진 올리기 실패. 기본은 alert(labels.uploadFailed)
+   * @param {Function} [options.onError] - (error) => void, 사진 올리기 실패·사진이 아닌 파일. 기본은 alert(사진이 아니면 labels.notImage, 그 밖에는 labels.uploadFailed)
    * @returns {Promise<S2Editor>}
    */
   static async create(options) {
@@ -137,7 +140,7 @@ export class S2Editor {
     this.uploadImage = opts.uploadImage || null;
     this.promptLink = opts.promptLink || ((url) => Promise.resolve(window.prompt(this.labels.linkPrompt, url || '')));
     this.onChange = opts.onChange || null;
-    this.onError = opts.onError || (() => window.alert(this.labels.uploadFailed));
+    this.onError = opts.onError || ((error) => window.alert(error && error.notImage ? error.message : this.labels.uploadFailed));
     this.buttons = [];
 
     this.host.classList.add('s2-editor');
@@ -281,7 +284,17 @@ export class S2Editor {
     picker.type = 'file';
     picker.accept = 'image/*';
     picker.multiple = true;
-    picker.addEventListener('change', () => this._insertFiles(S2Editor.imageFiles(picker), null));
+    picker.addEventListener('change', () => {
+      const files = S2Editor.imageFiles(picker);
+      // 고른 파일이 있는데 사진이 하나도 없으면 조용히 끝내지 않고 알린다
+      if (!files.length && picker.files && picker.files.length) {
+        const error = new Error(this.labels.notImage);
+        error.notImage = true;
+        this.onError(error);
+        return;
+      }
+      this._insertFiles(files, null);
+    });
     picker.click();
   }
 
@@ -349,14 +362,13 @@ export class S2Editor {
   }
 
   /**
-   * 붙여넣기·끌어 놓기(DataTransfer)·파일 입력칸에서 사진 파일만 고른다.
+   * 붙여넣기·끌어 놓기(DataTransfer)·파일 입력칸에서 사진 파일만 고른다. 형식(type)이 비었으면 확장자로 본다({@link S2Image.isImage}).
    *
    * @param {{files?: ArrayLike<File>}|null} source
    * @returns {File[]}
    */
   static imageFiles(source) {
-    const files = source && source.files ? Array.from(source.files) : [];
-    return files.filter((file) => /^image\//.test(file.type || ''));
+    return S2Image.imageFiles(source);
   }
 
   /**
