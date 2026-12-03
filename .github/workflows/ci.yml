@@ -8,7 +8,7 @@ on:
 
 permissions:
   contents: read
-  # s2-core 등 Central 에 아직 없는 버전을 GitHub Packages(devers2/s2-packages)에서 받기 위함
+  # s2-core 등 Central 에 아직 없는 버전을 GitHub Packages(devershq/packages)에서 받기 위함
   # (패키지 설정 › Manage Actions access 에 이 저장소가 읽기로 들어가 있어야 함)
   packages: read
 

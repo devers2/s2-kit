@@ -207,14 +207,14 @@ if (project.hasProperty("targetSources")) {
 val projectActiveFeatures = extra["activeFeatures"] as Set<String>
 
 /**
- * 의존성 저장소 — Maven Central 을 먼저 찾고, 없을 때만 GitHub Packages(devers2/s2-packages)에서 찾는다.
+ * 의존성 저장소 — Maven Central 을 먼저 찾고, 없을 때만 GitHub Packages(devershq/packages)에서 찾는다.
  * s2-core 처럼 Central 에 올리기 전 버전을 GitHub Packages 에만 올려 둔 경우에도 받게 하기 위함.
  * Central 이 먼저라 Central 에 있는 버전은 토큰 없이 받는다(인증 실패는 다음 저장소로 넘어가지 않고 빌드를 멈추므로 순서가 중요).
  * 인증: gpr.user / gpr.key(read:packages) 또는 환경 변수 GITHUB_ACTOR / GITHUB_TOKEN(CI). devers2 묶음만 여기서 찾는다.
  */
 fun RepositoryHandler.s2DependencyRepositories() {
     mavenCentral()
-    maven("https://maven.pkg.github.com/devers2/s2-packages") {
+    maven("https://maven.pkg.github.com/devershq/packages") {
         name = "s2Packages"
         credentials {
             username = providers.gradleProperty("gpr.user").orElse(providers.environmentVariable("GITHUB_ACTOR")).orNull
@@ -260,11 +260,11 @@ S2BuildUtils.updateCopyright(
  * 아티팩트 ID 접미사, 툴체인/source-target 호환성(javaVersion → releaseCompatibility),
  * Javadoc/Sources JAR, "mavenJava" Publication(POM 라이선스/개발자/SCM 포함),
  * CentralPortal 리포지토리 등록(+서명)을 한 번에 처리한다.
- * GitHub Packages(devers2/s2-packages — s2-util·s2-docflow 와 같은 공용 비공개 저장소)에도 올릴 수 있게 함께 등록한다.
+ * GitHub Packages(devershq/packages — s2-util·s2-docflow 와 같은 공용 비공개 저장소)에도 올릴 수 있게 함께 등록한다.
  *
  * 실행 (대상을 반드시 골라서 실행한다. 되돌릴 수 없는 Central 배포가 섞이지 않도록 그냥 publish 는 막는다 — 맨 아래):
  *   ./gradlew publishToMavenLocal        로컬 확인
- *   ./gradlew publishToGitHubPackages    GitHub Packages (s2-packages, 비공개 — 지울 수 있음). 인증: gpr.user / gpr.key(write:packages)
+ *   ./gradlew publishToGitHubPackages    GitHub Packages(devershq/packages, 비공개 — 지울 수 있음). 인증: gpr.user / gpr.key(write:packages)
  *   ./gradlew publishToMavenCentral      Maven Central (Central Portal 업로드 후 포털에서 수동 배포 승인)
  *   ./gradlew publish -PpublishAll=true  두 곳 모두 (정말 필요할 때만)
  * 의존하는 s2-core(gradle/libs.versions.toml 의 s2-util 버전)가 같은 곳에 먼저 올라가 있어야 받아 쓸 수 있다.
@@ -273,9 +273,9 @@ S2BuildUtils.configureLibraryPublishing(
     project,
     project.name,
     "S2 Kit - Shared Java and web modules (documents, files, paging, front-end) built on s2-util",
-    "https://github.com/devers2/s2-kit"
+    "https://github.com/devershq/s2-kit"
 )
-S2BuildUtils.configureGitHubPackagesRepository(project, "devers2", "s2-packages")
+S2BuildUtils.configureGitHubPackagesRepository(project, "devershq", "packages")
 
 // JUnit 5(Jupiter) 플랫폼 사용 + 테스트 JVM 인코딩 강화 (S2BuildUtils.configureTestDefaults)
 S2BuildUtils.configureTestDefaults(project)
@@ -401,7 +401,7 @@ subprojects {
         project,
         project.name,
         "S2 Kit - ${project.name} module",
-        "https://github.com/devers2/s2-kit"
+        "https://github.com/devershq/s2-kit"
     )
 
     S2BuildUtils.configureTestDefaults(project)
@@ -495,7 +495,7 @@ val centralTask = "publishMavenJavaPublicationToCentralPortalRepository"
 
 tasks.register("publishToGitHubPackages") {
     group = "publishing"
-    description = "Publishes to GitHub Packages (devers2/s2-packages) | GitHub Packages(devers2/s2-packages)에 배포"
+    description = "Publishes to GitHub Packages (devershq/packages) | GitHub Packages(devershq/packages)에 배포"
     dependsOn(githubPackagesTask)
 }
 

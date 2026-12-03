@@ -2,12 +2,12 @@
 
 🌐 [English](README.md) | **한국어**
 
-[![Java CI](https://github.com/devers2/s2-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/devers2/s2-kit/actions/workflows/ci.yml)
+[![Java CI](https://github.com/devershq/s2-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/devershq/s2-kit/actions/workflows/ci.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.devers2.internal/s2-kit?color=brightgreen&label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.devers2.internal/s2-kit)
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue?logo=openjdk)](https://openjdk.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-orange.svg)](./LICENSE)
 
-> [s2-util](https://github.com/devers2/s2-util)(`s2-core`) 위에 만든 **팀 공통 모듈**입니다. 파일, 페이징, Spring·서블릿 헬퍼, 프런트 JS/CSS를 모았습니다.
+> [s2-util](https://github.com/devershq/s2-util)(`s2-core`) 위에 만든 **팀 공통 모듈**입니다. 파일, 페이징, Spring·서블릿 헬퍼, 프런트 JS/CSS를 모았습니다.
 > PDF 스탬프·쪽 번호(`S2PdfUtil`)도 포함합니다. `s2-support`의 새 이름입니다.
 
 ---
@@ -24,7 +24,7 @@
   모든 환경을 지원하는 것을 목표로 하지 않습니다. 그룹 ID 의 `internal`이 이 뜻입니다.
 - **호환 정책:** 버전은 `주.부.수`를 따릅니다. 수 버전은 고침, 부 버전은 기능 추가이며 호환을 유지합니다. 호환이 깨지는 변경은 주
   버전에서만 하고, [CHANGELOG](./CHANGELOG.ko.md)에 ⚠️ 표시와 옮기는 방법을 적습니다.
-- **기반:** `s2-core`(s2-util)를 함께 가져옵니다. `s2-core`의 변경은 [s2-util CHANGELOG](https://github.com/devers2/s2-util/blob/main/CHANGELOG.ko.md)를
+- **기반:** `s2-core`(s2-util)를 함께 가져옵니다. `s2-core`의 변경은 [s2-util CHANGELOG](https://github.com/devershq/s2-util/blob/main/CHANGELOG.ko.md)를
   보십시오.
 - **기능별로 더 필요한 것:**
   - PDF 스탬프·쪽 번호·병합(`S2PdfUtil`): Apache PDFBox(`org.apache.pdfbox:pdfbox`)를 추가합니다. 오피스·HTML 같은 문서를 PDF 로
@@ -99,7 +99,7 @@ dependencies {
 > [!NOTE]
 > `s2-kit`은 핵심 모듈인 **`s2-core`**를 `api` 전이 의존성으로 기본 포함하고 있으므로, 고성능 리플렉션, 지능형 캐시, 날짜/문자열 유틸리티 등은 별도 선언 없이 즉시 사용할 수 있습니다.
 
-애플리케이션 요구사항에 따라 **[s2-util 제품군](https://github.com/devers2/s2-util)**의 동반 모듈을 선택적으로 추가하여 기능을 확장할 수 있습니다:
+애플리케이션 요구사항에 따라 **[s2-util 제품군](https://github.com/devershq/s2-util)**의 동반 모듈을 선택적으로 추가하여 기능을 확장할 수 있습니다:
 
 | 모듈 | 유형 및 좌표 | 주요 특징 및 기능 |
 | :--- | :--- | :--- |

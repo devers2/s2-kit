@@ -2,12 +2,12 @@
 
 🌐 **English** | [한국어](README.ko.md)
 
-[![Java CI](https://github.com/devers2/s2-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/devers2/s2-kit/actions/workflows/ci.yml)
+[![Java CI](https://github.com/devershq/s2-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/devershq/s2-kit/actions/workflows/ci.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.devers2.internal/s2-kit?color=brightgreen&label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.devers2.internal/s2-kit)
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue?logo=openjdk)](https://openjdk.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-orange.svg)](./LICENSE)
 
-> **Shared team modules** built on [s2-util](https://github.com/devers2/s2-util) (`s2-core`): files, pagination,
+> **Shared team modules** built on [s2-util](https://github.com/devershq/s2-util) (`s2-core`): files, pagination,
 > Spring and servlet helpers, PDF stamps and page numbers, and front-end JS/CSS. Formerly `s2-support`.
 
 ---
@@ -25,7 +25,7 @@
   in the group ID means.
 - **Compatibility:** versions follow `major.minor.patch`. Patch releases fix, minor releases add features and stay compatible.
   Breaking changes happen only in major releases and are listed in the [CHANGELOG](./CHANGELOG.md) with ⚠️ and how to move.
-- **Foundation:** brings in `s2-core` (s2-util). See the [s2-util CHANGELOG](https://github.com/devers2/s2-util/blob/main/CHANGELOG.md)
+- **Foundation:** brings in `s2-core` (s2-util). See the [s2-util CHANGELOG](https://github.com/devershq/s2-util/blob/main/CHANGELOG.md)
   for its changes.
 - **What some features need:**
   - PDF stamps, page numbers and merging (`S2PdfUtil`): add Apache PDFBox (`org.apache.pdfbox:pdfbox`). Converting documents
@@ -100,7 +100,7 @@ dependencies {
 > [!NOTE]
 > `s2-kit` automatically includes **`s2-core`** as an `api` (transitive) dependency, so core reflection, caching, date/string, and thread utilities are immediately available out-of-the-box.
 
-Depending on your application's requirements, you can optionally include companion modules from the **[s2-util suite](https://github.com/devers2/s2-util)**:
+Depending on your application's requirements, you can optionally include companion modules from the **[s2-util suite](https://github.com/devershq/s2-util)**:
 
 | Module | Type & Coordinates | Key Features & Purpose |
 | :--- | :--- | :--- |
