@@ -30,6 +30,8 @@
 - **What some features need:**
   - PDF stamps, page numbers and merging (`S2PdfUtil`): add Apache PDFBox (`org.apache.pdfbox:pdfbox`). Converting documents
     (Office, HTML) to PDF is not part of this library.
+  - S3 and S3-compatible storage (`S2S3FileManagerImpl`): add `software.amazon.awssdk:s3` and
+    `software.amazon.awssdk:url-connection-client`.
   - Optional dependencies (Spring, Servlet, SFTP, etc.): add only what you use. The list is at the end of this document.
 - **Contact:** GitHub Issues or [eseungsu.dev@gmail.com](mailto:eseungsu.dev@gmail.com).
 
@@ -257,6 +259,29 @@ sftp.writeFile(inputStream, "/upload/2026", "report.pdf");          // "../x" as
 - What to adjust for which symptom, starting points by size, `sshd_config` and Spring properties:
   **[SFTP-GUIDE.md](./SFTP-GUIDE.md)**.
 
+#### S3 and S3-compatible storage (`S2S3FileManagerImpl`)
+
+```java
+// Same code for AWS S3, Oracle Cloud Object Storage, Cloudflare R2, MinIO ... — only the settings differ
+FileManager s3 = new S2S3FileManagerImpl(S2S3Options.builder()
+        .endpoint("https://<account>.r2.cloudflarestorage.com")   // leave out for AWS S3
+        .region("auto").bucket("uploads").credentials(accessKey, secretKey)
+        .pathStyle(false)                                         // true for MinIO, Oracle Cloud
+        .build());
+s3.writeFile(inputStream, "img/2026/11", "photo.jpg");             // key: img/2026/11/photo.jpg ("../x" is rejected)
+```
+
+- Add `software.amazon.awssdk:s3` and `software.amazon.awssdk:url-connection-client` (optional dependencies). The light JDK
+  HTTP client is used even when the SDK's default clients are also on the classpath — exclude them (`apache-client`,
+  `apache5-client`, `netty-nio-client` from `software.amazon.awssdk:s3`) to keep the application smaller.
+- Same rules as the local and SFTP managers: without `overwrite` an existing object is never replaced — a conditional write
+  (`If-None-Match: *`), so two writers racing for one name cannot both succeed on stores that support it (AWS S3, R2, ...).
+  Stores without conditional writes fall back to "check, then write" (not atomic, logged once).
+- The bucket is the root, so `savePath` is a relative folder; `keyPrefix` puts every object under a folder.
+- Checksums are sent only when the store requires them (SDK 2.30+ adds new ones by default, which some S3-compatible stores
+  reject). Without keys the SDK default credentials (environment variables, instance role) are used.
+- Call `close()` when done.
+
 #### Upload queue (`S2UploadQueue`)
 
 For bursts and bulk or large uploads: the request thread only saves the file to a temporary file, and a fixed number of
@@ -438,6 +463,8 @@ dependencies {
     implementation 'jakarta.servlet.jsp:jakarta.servlet.jsp-api:4.0.0'
     implementation 'org.aspectj:aspectjweaver:1.9.27'
     implementation 'org.apache.pdfbox:pdfbox:3.0.8'
+    implementation 'software.amazon.awssdk:s3:2.59.16'
+    implementation 'software.amazon.awssdk:url-connection-client:2.59.16'
 }
 ```
 

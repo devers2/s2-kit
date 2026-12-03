@@ -334,6 +334,9 @@ dependencies {
     compileOnly(libs.aspectj.weaver)
     // Apache PDFBox 3.x (Apache 2.0): S2PdfUtil 스탬프·쪽 번호·PDF 병합. 사용자가 직접 추가 (S2PdfUtil 첫 사용 시 안내)
     compileOnly(libs.pdfbox)
+    // AWS SDK S3 (Apache 2.0): S2S3FileManagerImpl — AWS S3 와 S3 호환 저장소(Oracle·R2·MinIO 등). 사용자가 직접 추가 (첫 사용 시 안내)
+    compileOnly(libs.aws.s3)
+    compileOnly(libs.aws.url.connection.client)
 
     /**
      * testImplementation: 테스트 컴파일 및 런타임 시 모두 사용
@@ -352,6 +355,9 @@ dependencies {
     testImplementation(libs.sshd.sftp) // SFTP 통합 시험용 내장 SSH 서버 (Apache MINA SSHD)
     testImplementation(libs.pdfbox) // S2PdfUtil 시험
     testImplementation(libs.imageio.webp) // S2PdfUtil WebP 시험
+    testImplementation(libs.aws.s3) // S2S3FileManagerImpl 시험
+    testImplementation(libs.aws.url.connection.client)
+    testImplementation(libs.testcontainers.junit.jupiter) // S3 호환 시험 서버(Adobe S3Mock) 컨테이너 — Docker·Podman 이 없으면 건너뜀
 }
 
 // ========================================================================

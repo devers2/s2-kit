@@ -63,4 +63,8 @@ For more details, please refer to the 'LICENSE' file in the root directory.
     - License: MIT License (full texts of all 34 bundled packages in 'vendor/tiptap.bundle.LICENSES.txt' next to the bundle)
     - URL: [https://tiptap.dev/](https://tiptap.dev/), [https://prosemirror.net/](https://prosemirror.net/)
 
+15. AWS SDK for Java 2.x (software.amazon.awssdk:s3, url-connection-client) (Provided/Compile-only Dependency; added by users of S2S3FileManagerImpl)
+    - License: Apache License 2.0
+    - URL: [https://github.com/aws/aws-sdk-java-v2](https://github.com/aws/aws-sdk-java-v2)
+
 ---

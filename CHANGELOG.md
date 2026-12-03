@@ -10,6 +10,11 @@ The version number now follows s2-util, which it is used with (2.2.1 comes after
 
 ### Added
 
+- `S2S3FileManagerImpl` + `S2S3Options`: `FileManager` for AWS S3 and S3-compatible stores (Oracle Cloud Object Storage,
+  Cloudflare R2, MinIO ...) — endpoint, region, bucket, keys, path-style and key prefix are the only settings. Same rules as the
+  local and SFTP managers (no overwrite without `overwrite`, using a conditional write; names cannot leave `savePath`;
+  `s2kit.file.notFound` for a missing object). The AWS SDK is an optional dependency (`software.amazon.awssdk:s3`,
+  `url-connection-client`); without it the constructor names the dependency to add.
 - `s2.push.js` (`S2Push`): Web Push for pages — `state()` tells `on`/`off`/`prompt`/`denied`/`needs-install` (iPhone
   not added to the home screen)/`unsupported`, `subscribe()` asks permission on click and replaces a subscription made
   with an old server key, `unsubscribe()`, `sync()` re-sends the subscription at most once per interval (default a

@@ -29,6 +29,8 @@
 - **기능별로 더 필요한 것:**
   - PDF 스탬프·쪽 번호·병합(`S2PdfUtil`): Apache PDFBox(`org.apache.pdfbox:pdfbox`)를 추가합니다. 오피스·HTML 같은 문서를 PDF 로
     변환하는 기능은 이 라이브러리에 없습니다.
+  - S3·S3 호환 저장소(`S2S3FileManagerImpl`): `software.amazon.awssdk:s3` 와 `software.amazon.awssdk:url-connection-client` 를
+    추가합니다.
   - 선택 의존성(Spring, 서블릿, SFTP 등): 쓰는 기능만 추가합니다. 목록은 이 문서 맨 아래에 있습니다.
 - **문의:** GitHub Issues 또는 [eseungsu.dev@gmail.com](mailto:eseungsu.dev@gmail.com).
 
@@ -254,6 +256,29 @@ sftp.writeFile(inputStream, "/upload/2026", "report.pdf");          // 이름에
 - 풀이 가득 차면 호출 측은 기다렸다가 실패하며, 최대치보다 많은 연결을 열지 않습니다.
 - 증상별로 무엇을 조절할지, 규모별 출발점, `sshd_config`와 Spring 설정: **[SFTP-GUIDE.ko.md](./SFTP-GUIDE.ko.md)**.
 
+#### S3·S3 호환 저장소 (`S2S3FileManagerImpl`)
+
+```java
+// AWS S3, Oracle Cloud Object Storage, Cloudflare R2, MinIO … 모두 같은 코드 — 설정만 다름
+FileManager s3 = new S2S3FileManagerImpl(S2S3Options.builder()
+        .endpoint("https://<계정>.r2.cloudflarestorage.com")       // AWS S3 면 생략
+        .region("auto").bucket("uploads").credentials(accessKey, secretKey)
+        .pathStyle(false)                                         // MinIO·Oracle Cloud 는 true
+        .build());
+s3.writeFile(inputStream, "img/2026/11", "photo.jpg");             // 키: img/2026/11/photo.jpg ("../x" 는 거부됨)
+```
+
+- `software.amazon.awssdk:s3` 와 `software.amazon.awssdk:url-connection-client` 를 추가합니다(선택 의존성). SDK 기본 HTTP
+  클라이언트가 함께 있어도 가벼운 JDK HTTP 클라이언트를 씁니다 — 기본 클라이언트(`software.amazon.awssdk:s3` 의 `apache-client`·
+  `apache5-client`·`netty-nio-client`)를 빼면 애플리케이션이 작아집니다.
+- 로컬·SFTP 와 같은 규칙: `overwrite` 가 아니면 있는 객체를 바꾸지 않습니다 — 조건부 쓰기(`If-None-Match: *`)라 이를 지원하는
+  저장소(AWS S3, R2 등)에서는 같은 이름을 동시에 써도 하나만 성공합니다. 지원하지 않는 저장소에서는 "확인 후 쓰기"로 바뀝니다
+  (원자적이지 않음, 한 번 기록).
+- 버킷이 최상위라 `savePath` 는 상대 폴더입니다. `keyPrefix` 로 모든 객체를 한 폴더 아래에 둘 수 있습니다.
+- 체크섬은 저장소가 요구할 때만 보냅니다(SDK 2.30 부터 기본으로 붙는 새 체크섬을 일부 S3 호환 저장소가 거절). 키를 주지 않으면
+  SDK 기본 인증(환경 변수·인스턴스 역할)을 씁니다.
+- 다 쓰면 `close()` 를 부릅니다.
+
 #### 업로드 큐 (`S2UploadQueue`)
 
 요청이 몰리거나 대량·큰 파일을 올릴 때 씁니다. 요청 스레드는 파일을 임시 파일로 받기만 하고, 정해진 수의 백그라운드 전송이
@@ -431,6 +456,8 @@ dependencies {
     implementation 'jakarta.servlet.jsp:jakarta.servlet.jsp-api:4.0.0'
     implementation 'org.aspectj:aspectjweaver:1.9.27'
     implementation 'org.apache.pdfbox:pdfbox:3.0.8'
+    implementation 'software.amazon.awssdk:s3:2.59.16'
+    implementation 'software.amazon.awssdk:url-connection-client:2.59.16'
 }
 ```
 
