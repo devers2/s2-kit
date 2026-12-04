@@ -1,0 +1,122 @@
+/*
+ * S2Swipe 시험 (node --test). 판정 함수는 그대로, attach 는 요소·문서·창의 이벤트만 흉내 낸다.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const windowHandlers = {};
+const docHandlers = {};
+let openDialog = false;
+globalThis.window = {
+  innerWidth: 400,
+  addEventListener: (type, handler) => { windowHandlers[type] = handler; },
+  removeEventListener: (type) => { delete windowHandlers[type]; },
+  matchMedia: () => ({ matches: true }), // 동작 줄이기 — 효과 없이 바로 넘어가 시험이 기다리지 않는다
+  getSelection: () => ({ isCollapsed: true, toString: () => '' })
+};
+globalThis.document = {
+  querySelector: (selector) => (selector === 'dialog[open]' && openDialog ? {} : null),
+  addEventListener: (type, handler) => { docHandlers[type] = handler; },
+  removeEventListener: (type) => { delete docHandlers[type]; }
+};
+globalThis.getComputedStyle = (node) => ({ overflowX: node.overflowX || 'visible' });
+
+const { S2Swipe } = await import('../../main/resources/META-INF/resources/s2-kit/js/s2.swipe.js');
+
+/** 손짓을 받을 요소 흉내 */
+const fakeElement = () => {
+  const handlers = {};
+  return {
+    handlers,
+    style: {},
+    nodeType: 1,
+    parentElement: null,
+    scrollWidth: 400,
+    clientWidth: 400,
+    addEventListener: (type, handler) => { handlers[type] = handler; },
+    removeEventListener: (type) => { delete handlers[type]; },
+    getBoundingClientRect: () => ({ width: 400 }),
+    closest: () => null
+  };
+};
+
+const touch = (x, y, target, timeStamp) => ({ touches: [{ clientX: x, clientY: y }], target, timeStamp });
+
+/** (x0,y0) 에서 (x1,y1) 까지 한 번에 민다 */
+const drag = (el, from, to, target = el) => {
+  el.handlers.touchstart(touch(from[0], from[1], target, 0));
+  el.handlers.touchmove(touch((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, target, 100));
+  el.handlers.touchmove(touch(to[0], to[1], target, 200));
+  el.handlers.touchend({ touches: [] });
+};
+
+test('axis waits for enough movement, then needs a clear horizontal lead', () => {
+  assert.equal(S2Swipe.axis(5, 3), null);
+  assert.equal(S2Swipe.axis(30, 10), 'x');
+  assert.equal(S2Swipe.axis(-30, 25), 'y');
+  assert.equal(S2Swipe.axis(0, 20), 'y');
+});
+
+test('direction and resisting offset', () => {
+  assert.equal(S2Swipe.direction(-10), 'next');
+  assert.equal(S2Swipe.direction(10), 'prev');
+  assert.equal(S2Swipe.offset(-120, true), -120);
+  assert.equal(S2Swipe.offset(-120, false), -30);
+  assert.equal(S2Swipe.offset(400, false), 48);
+});
+
+test('commits on distance or on a fast flick', () => {
+  assert.equal(S2Swipe.commits(-100, 0.1, 400), true);
+  assert.equal(S2Swipe.commits(-60, 0.1, 400), false);
+  assert.equal(S2Swipe.commits(-60, 0.8, 400), true);
+  assert.equal(S2Swipe.commits(-20, 2, 400), false);
+});
+
+test('swiping left goes next, right goes prev, only where allowed', () => {
+  const el = fakeElement();
+  const seen = [];
+  const swipe = S2Swipe.attach(el, { onSwipe: (d) => seen.push(d), canSwipe: (d) => d === 'next' });
+  drag(el, [300, 200], [100, 210]);
+  drag(el, [100, 200], [300, 205]); // prev 는 막힘 — 제자리로
+  assert.deepEqual(seen, ['next']);
+  assert.equal(el.style.transform, '');
+  swipe.destroy();
+});
+
+test('ignores vertical scrolls, screen edges, open dialogs and ignored areas', () => {
+  const el = fakeElement();
+  const seen = [];
+  S2Swipe.attach(el, { onSwipe: (d) => seen.push(d) });
+  drag(el, [200, 100], [190, 300]);      // 세로
+  drag(el, [10, 200], [300, 200]);       // 왼쪽 가장자리에서 시작
+  drag(el, [395, 200], [100, 200]);      // 오른쪽 가장자리
+  openDialog = true;
+  drag(el, [300, 200], [100, 200]);
+  openDialog = false;
+  const input = Object.assign(fakeElement(), { closest: () => ({}) });
+  drag(el, [300, 200], [100, 200], input);
+  const carousel = Object.assign(fakeElement(), { scrollWidth: 900, clientWidth: 400, overflowX: 'auto', parentElement: el });
+  drag(el, [300, 200], [100, 200], carousel);
+  assert.deepEqual(seen, []);
+  drag(el, [300, 200], [100, 200]);
+  assert.deepEqual(seen, ['next']);
+});
+
+test('arrow keys when enabled, not with modifiers or inside inputs', () => {
+  const el = fakeElement();
+  const seen = [];
+  const swipe = S2Swipe.attach(el, { onSwipe: (d) => seen.push(d), keys: true });
+  const key = (k, extra = {}) => {
+    const event = Object.assign({ key: k, target: { closest: () => null }, preventDefault() { this.prevented = true; } }, extra);
+    docHandlers.keydown(event);
+    return event;
+  };
+  assert.equal(key('ArrowRight').prevented, true);
+  key('ArrowLeft');
+  key('ArrowLeft', { altKey: true });
+  key('ArrowLeft', { target: { closest: () => ({}) } });
+  key('Enter');
+  assert.deepEqual(seen, ['next', 'prev']);
+  swipe.destroy();
+  assert.equal(docHandlers.keydown, undefined);
+});

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import io.github.devers2.s2kit.file.FileManager;
 import io.github.devers2.s2kit.file.impl.S2SftpFileManagerImpl;
 import io.github.devers2.s2util.json.S2JsonUtil;
+import io.github.devers2.s2kit.pagination.S2Keyset;
+import io.github.devers2.s2kit.pagination.S2KeysetPage;
 import io.github.devers2.s2kit.pagination.S2PaginationInfo;
 import io.github.devers2.s2kit.pagination.vo.S2SearchVO;
 import io.github.devers2.s2kit.support.S2EncryptionUtil;
@@ -100,6 +104,27 @@ class ReadmeExamplesTest {
         assertEquals(myObject, dto);
     }
 
+    record Row(Timestamp regDt, long id) {
+    }
+
+    @Test
+    void keyset() {
+        int size = 2;
+        String cursor = null;
+        S2Keyset keyset = S2Keyset.of(S2Keyset.desc("b.reg_dt", Timestamp.class), S2Keyset.desc("b.id", Long.class));
+        S2Keyset.Condition after = keyset.after(cursor);   // blank cursor = first page
+        List<Object> params = new ArrayList<>(after.params());
+        params.add(size + 1);
+        var at = Timestamp.from(Instant.parse("2026-12-04T00:00:00Z"));
+        List<Row> rows = List.of(new Row(at, 3), new Row(at, 2), new Row(at, 1)); // stands in for jdbc.query(...)
+        S2KeysetPage<Row> page = S2KeysetPage.of(rows, size, b -> keyset.cursor(b.regDt(), b.id()));
+        assertEquals("", after.and());
+        assertEquals(List.of(3), params);
+        assertEquals("b.reg_dt desc, b.id desc", keyset.orderBy());
+        assertEquals(List.of(at, 2L), keyset.values(page.nextCursor()));
+        assertFalse(keyset.after(page.nextCursor()).isEmpty());
+    }
+
     @Test
     void readmesContainTheseExamples() throws Exception {
         for (var readme : List.of("README.md", "README.ko.md")) {
@@ -111,6 +136,7 @@ class ReadmeExamplesTest {
             assertTrue(text.contains("keys.needsReencrypt(encrypted) ? keys.reencrypt(encrypted) : encrypted"), readme);
             assertTrue(text.contains("\"/etc/ssh/known_hosts_sftp\", false)"), readme);
             assertTrue(text.contains("S2JsonUtil.fromJson(json, MyDto.class)"), readme);
+            assertTrue(text.contains("S2KeysetPage.of(rows, size, b -> keyset.cursor(b.regDt(), b.id()))"), readme);
             assertFalse(text.contains("getBean("), readme);
             assertFalse(text.contains("setCurrentPageNo"), readme);
         }

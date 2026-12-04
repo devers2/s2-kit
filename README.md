@@ -63,7 +63,7 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
 
 - **📁 File Management** — Local and remote (SFTP/JSch, Spring) file operations via `FileManager`, `S2File`, `S2RemoteFile`;
   `S2UploadQueue` sends bulk and large uploads in the background with retries that resume
-- **📄 Pagination** — Ready-to-use `S2PaginationInfo`, `S2PaginationTag`, and `S2SearchVO` for list/search UIs
+- **📄 Pagination** — Ready-to-use `S2PaginationInfo`, `S2PaginationTag`, and `S2SearchVO` for list/search UIs, plus keyset pagination (`S2Keyset`) for infinite scroll
 - **🍃 Spring Utilities** — `S2ContextUtil` (AOP join point parameters), `S2AnnotationResolver`, `S2RestApiUtil` for Spring-based apps
 - **🔧 General Helpers** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2Canvas`, `S2HtmlSanitizer`, `S2WebPush`·`S2WebPushSender`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
 - **🗂️ Data Structures** — `S2LruMap` (LRU cache backed by `LinkedHashMap`)
@@ -182,6 +182,37 @@ List<Map<String, String>> orderBy = searchVO.getOrderByList(List.of("REG_DT", "T
 <%@ taglib prefix="s2" uri="http://ext.s2.kr/taglib/tags" %>
 <s2:pagination paginationInfo="${page}" jsFunction="fn_list" jsParam="${boardType}" />
 <%-- renders onclick="fn_list('notice', 2);" with jsParam escaped --%>
+```
+
+#### Keyset pagination for infinite scroll (`S2Keyset`, `S2KeysetPage`)
+
+Loads "the rows after the last one I got" instead of "page N" — new rows don't shift later pages (no duplicates or skips) and deep pages stay fast.
+The last key must be unique (usually the id). No page numbers; for a list sorted by a changing score, drop repeated ids on the client.
+
+```java
+S2Keyset keyset = S2Keyset.of(S2Keyset.desc("b.reg_dt", Timestamp.class), S2Keyset.desc("b.id", Long.class));
+S2Keyset.Condition after = keyset.after(cursor);   // blank cursor = first page
+List<Object> params = new ArrayList<>(after.params());
+params.add(size + 1);                              // one extra row tells whether a next page exists
+List<Board> rows = jdbc.query("select ... from board b where b.deleted = false" + after.and()
+        + " order by " + keyset.orderBy() + " limit ?", mapper, params.toArray());
+S2KeysetPage<Board> page = S2KeysetPage.of(rows, size, b -> keyset.cursor(b.regDt(), b.id()));
+// page.nextCursor() goes into the "load more" URL; null on the last page.
+// Previous item: keyset.before(cursor) + keyset.reverseOrderBy(), then reverse the rows.
+```
+
+#### Swipe to the next / previous item (`s2.swipe.js`)
+
+The element follows the finger and slides out past a threshold; vertical scrolling is left alone. Swipes starting at the screen
+edge (system back gesture), in inputs, carousels or while a dialog is open are ignored. ES2020, touch only — keep buttons for mouse.
+
+```js
+import { S2Swipe } from '/s2-kit/js/s2.swipe.js';
+S2Swipe.attach(document.querySelector('main'), {
+  canSwipe: (dir) => Boolean(dir === 'next' ? nextUrl : prevUrl), // nothing there: pulls a little and returns
+  onSwipe: (dir) => { location.href = dir === 'next' ? nextUrl : prevUrl; },
+  keys: true                                                       // ← → too
+});
 ```
 
 #### Encryption and password hashing (`S2EncryptionUtil`, `S2HashUtil`)

@@ -62,7 +62,7 @@ grep -rlE 'devers2\.s2util\.(support|file|pagination|spring|model)\b|/s2-util/(j
 
 - **📁 파일 관리** — `FileManager`, `S2File`, `S2RemoteFile`을 통한 로컬 및 원격(SFTP/JSch, Spring) 파일 처리. `S2UploadQueue`는 대량·대용량
   업로드를 백그라운드에서 보내고, 실패하면 멈춘 곳부터 이어서 다시 시도
-- **📄 페이징** — 목록/검색 UI를 위한 `S2PaginationInfo`, `S2PaginationTag`, `S2SearchVO` 제공
+- **📄 페이징** — 목록/검색 UI를 위한 `S2PaginationInfo`, `S2PaginationTag`, `S2SearchVO`, 무한 스크롤용 키셋 페이지 처리(`S2Keyset`) 제공
 - **🍃 Spring 유틸리티** — Spring 기반 앱을 위한 `S2ContextUtil`(AOP 조인포인트 파라미터), `S2AnnotationResolver`, `S2RestApiUtil`
 - **🔧 범용 헬퍼** — `S2HashUtil`, `S2EncryptionUtil`, `S2ImageUtil`, `S2Canvas`, `S2HtmlSanitizer`, `S2WebPush`·`S2WebPushSender`, `S2TypeUtil`, `S2CollectionUtil`, `S2StreamUtil`, `S2ServletUtil`, `S2QueryStringUtil`, `S2Uuid`
 - **🗂️ 자료구조** — `S2LruMap` (`LinkedHashMap` 기반 LRU 캐시)
@@ -181,6 +181,37 @@ List<Map<String, String>> orderBy = searchVO.getOrderByList(List.of("REG_DT", "T
 <%@ taglib prefix="s2" uri="http://ext.s2.kr/taglib/tags" %>
 <s2:pagination paginationInfo="${page}" jsFunction="fn_list" jsParam="${boardType}" />
 <%-- onclick="fn_list('notice', 2);" 로 렌더링되며 jsParam 은 이스케이프됨 --%>
+```
+
+#### 무한 스크롤용 키셋 페이지 처리 (`S2Keyset`, `S2KeysetPage`)
+
+"N 쪽" 대신 "마지막으로 받은 행 다음부터" 불러온다 — 새 행이 생겨도 뒤쪽이 밀리지 않고(중복·건너뜀 없음) 뒤로 가도 느려지지 않는다.
+마지막 키는 유일해야 한다(보통 id). 쪽 번호는 없으며, 바뀌는 점수로 정렬한 목록은 화면에서 이미 받은 id 를 다시 넣지 않는다.
+
+```java
+S2Keyset keyset = S2Keyset.of(S2Keyset.desc("b.reg_dt", Timestamp.class), S2Keyset.desc("b.id", Long.class));
+S2Keyset.Condition after = keyset.after(cursor);   // 커서가 비면 첫 쪽
+List<Object> params = new ArrayList<>(after.params());
+params.add(size + 1);                              // 하나 더 받아 다음 쪽이 있는지 안다
+List<Board> rows = jdbc.query("select ... from board b where b.deleted = false" + after.and()
+        + " order by " + keyset.orderBy() + " limit ?", mapper, params.toArray());
+S2KeysetPage<Board> page = S2KeysetPage.of(rows, size, b -> keyset.cursor(b.regDt(), b.id()));
+// page.nextCursor() 를 "더 불러오기" 주소에 넣는다(마지막 쪽이면 null).
+// 이전 항목: keyset.before(cursor) + keyset.reverseOrderBy() 로 받고 행을 뒤집는다.
+```
+
+#### 옆으로 밀어 다음·이전 항목 (`s2.swipe.js`)
+
+요소가 손가락을 따라 움직이다 문턱을 넘으면 밀려 나간다. 세로 스크롤은 그대로. 화면 가장자리(시스템 뒤로 가기 손짓)·입력칸·카드 넘기기 영역에서
+시작하거나 대화상자가 열려 있으면 받지 않는다. ES2020, 터치만 — 마우스용 버튼은 따로 둔다.
+
+```js
+import { S2Swipe } from '/s2-kit/js/s2.swipe.js';
+S2Swipe.attach(document.querySelector('main'), {
+  canSwipe: (dir) => Boolean(dir === 'next' ? nextUrl : prevUrl), // 갈 곳이 없으면 조금 밀렸다 돌아옴
+  onSwipe: (dir) => { location.href = dir === 'next' ? nextUrl : prevUrl; },
+  keys: true                                                       // ← → 도
+});
 ```
 
 #### 암호화·비밀번호 해시 (`S2EncryptionUtil`, `S2HashUtil`)

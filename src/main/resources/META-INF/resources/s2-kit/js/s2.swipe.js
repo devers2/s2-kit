@@ -1,0 +1,314 @@
+/**
+ * S2 Kit Library
+ *
+ * Copyright 2020 - 2026 devers2 (이승수, Daejeon, Korea)
+ * Contact: eseungsu.dev@gmail.com
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * For more information, please see the LICENSE file in the root directory.
+ */
+
+/**
+ * Horizontal swipe between items (next / previous page) that leaves vertical scrolling alone. The element follows the finger and,
+ * past a threshold, slides out and calls {@code onSwipe}; otherwise it springs back. Where there is nothing in that direction
+ * ({@code canSwipe} returns false) it only moves a little and returns.
+ * <p>
+ * A swipe is not started when: it begins near the left/right screen edge (the system back gesture on iPhone and Android), the
+ * movement is not clearly horizontal, a dialog is open, the touch starts inside an input, an {@code ignore} element or a horizontally
+ * scrollable area (carousels), or text is selected. Optional arrow keys do the same. Uses touch events only — mouse users get buttons.
+ * <p><b>[한국어 설명]</b></p>
+ * 세로 스크롤은 그대로 두고 옆으로 밀어 다음·이전 항목(페이지)으로 가는 손짓. 요소가 손가락을 따라 움직이다가 문턱을 넘으면 밀려 나가며
+ * {@code onSwipe} 를 부르고, 넘지 않으면 제자리로 돌아온다. 그 방향에 갈 곳이 없으면({@code canSwipe} 가 false) 조금만 밀렸다 돌아온다.
+ * <p>
+ * 다음 경우에는 시작하지 않는다: 화면 왼쪽·오른쪽 가장자리에서 시작(아이폰·안드로이드의 뒤로 가기 손짓), 가로 움직임이 확실하지 않음, 열린 대화상자,
+ * 입력칸·{@code ignore} 요소·옆으로 스크롤되는 영역(카드 넘기기) 안에서 시작, 글자를 고르는 중. 화살표 키도 같이 쓸 수 있다.
+ * 터치 이벤트만 쓴다 — 마우스는 버튼으로.
+ *
+ * @example
+ * <script type="module">
+ *     import { S2Swipe } from '/s2-kit/js/s2.swipe.js';
+ *     const swipe = S2Swipe.attach(document.querySelector('main'), {
+ *         canSwipe: (dir) => Boolean(dir === 'next' ? nextUrl : prevUrl),
+ *         onSwipe: (dir) => { location.href = dir === 'next' ? nextUrl : prevUrl; },
+ *         keys: true
+ *     });
+ *     // swipe.destroy();
+ * </script>
+ */
+
+const DEFAULTS = {
+  /** 화면 양쪽 가장자리에서 이 거리(px) 안에서 시작한 밀기는 받지 않음 */
+  edge: 24,
+  /** 가로로 판정하기 전에 움직여야 하는 거리(px) */
+  minDistance: 12,
+  /** 가로 움직임이 세로의 몇 배여야 가로로 보는지 */
+  ratio: 1.5,
+  /** 요소 폭에 대한 비율 — 이만큼 밀면 넘어감 */
+  threshold: 0.25,
+  /** 빠르게 튕기면(px/ms) 짧아도 넘어감 */
+  flickVelocity: 0.5,
+  /** 튕길 때도 최소 이만큼(px)은 밀어야 함 */
+  flickDistance: 40,
+  /** 이 안에서 시작하면 무시 */
+  ignore: 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-s2-swipe-ignore]',
+  /** 화살표 키(←·→)로도 넘김 */
+  keys: false,
+  /** 밀려 나가는 효과 시간(ms) */
+  duration: 180
+};
+
+/**
+ * Which axis a movement is on, or {@code null} while it is still too small to tell.
+ * <p><b>[한국어 설명]</b></p>
+ * 움직임이 어느 축인지. 아직 작아서 알 수 없으면 {@code null}.
+ *
+ * @param {number} dx 가로 이동(px)
+ * @param {number} dy 세로 이동(px)
+ * @param {{minDistance?: number, ratio?: number}} [options]
+ * @returns {'x' | 'y' | null}
+ */
+const axis = (dx, dy, options = {}) => {
+  const minDistance = options.minDistance ?? DEFAULTS.minDistance;
+  const ratio = options.ratio ?? DEFAULTS.ratio;
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  if (ax < minDistance && ay < minDistance) {
+    return null;
+  }
+  return ax >= ay * ratio ? 'x' : 'y';
+};
+
+/**
+ * Direction of a horizontal movement: moving the finger left goes to the next item.
+ * <p><b>[한국어 설명]</b></p>
+ * 가로 이동의 방향 — 손가락을 왼쪽으로 밀면 다음.
+ *
+ * @param {number} dx 가로 이동(px)
+ * @returns {'next' | 'prev'}
+ */
+const direction = (dx) => (dx < 0 ? 'next' : 'prev');
+
+/**
+ * How far the element should move for a finger movement: 1:1 when the direction is allowed, a short resisting pull otherwise.
+ * <p><b>[한국어 설명]</b></p>
+ * 손가락 이동에 맞춰 요소를 옮길 거리. 갈 수 있는 방향이면 그대로, 아니면 짧게 버티며 따라옴.
+ *
+ * @param {number} dx 가로 이동(px)
+ * @param {boolean} allowed 그 방향으로 갈 수 있는지
+ * @returns {number}
+ */
+const offset = (dx, allowed) => {
+  if (allowed) {
+    return dx;
+  }
+  const pull = Math.min(Math.abs(dx) / 4, 48);
+  return dx < 0 ? -pull : pull;
+};
+
+/**
+ * Whether a released swipe goes through: far enough, or a fast flick.
+ * <p><b>[한국어 설명]</b></p>
+ * 손을 뗀 밀기가 넘어가는지 — 충분히 밀었거나 빠르게 튕겼으면.
+ *
+ * @param {number} dx 가로 이동(px)
+ * @param {number} velocity 마지막 속도(px/ms, 절댓값)
+ * @param {number} width 요소 폭(px)
+ * @param {{threshold?: number, flickVelocity?: number, flickDistance?: number}} [options]
+ * @returns {boolean}
+ */
+const commits = (dx, velocity, width, options = {}) => {
+  const threshold = options.threshold ?? DEFAULTS.threshold;
+  const flickVelocity = options.flickVelocity ?? DEFAULTS.flickVelocity;
+  const flickDistance = options.flickDistance ?? DEFAULTS.flickDistance;
+  const ax = Math.abs(dx);
+  return ax >= width * threshold || (velocity >= flickVelocity && ax >= flickDistance);
+};
+
+/** 시작 지점과 요소 사이에 옆으로 스크롤되는 영역이 있는지 */
+const insideHorizontalScroller = (target, root) => {
+  for (let node = target; node && node !== root && node.nodeType === 1; node = node.parentElement) {
+    if (node.scrollWidth > node.clientWidth + 1) {
+      const overflow = getComputedStyle(node).overflowX;
+      if (overflow === 'auto' || overflow === 'scroll') {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+const hasOpenDialog = () => document.querySelector('dialog[open]') !== null;
+
+const hasSelection = () => {
+  const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+  return Boolean(selection && !selection.isCollapsed && String(selection).length > 0);
+};
+
+const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Starts listening on an element.
+ * <p><b>[한국어 설명]</b></p>
+ * 요소에 손짓을 붙인다.
+ *
+ * @param {HTMLElement} element 손가락을 따라 움직일 요소(보통 본문)
+ * @param {object} options
+ * @param {(dir: 'next' | 'prev') => void} options.onSwipe 넘어갈 때(보통 주소 이동)
+ * @param {(dir: 'next' | 'prev') => boolean} [options.canSwipe] 그 방향에 갈 곳이 있는지(기본 늘 true)
+ * @param {number} [options.edge] 가장자리 무시 폭(px, 기본 24)
+ * @param {number} [options.threshold] 넘어가는 비율(기본 0.25)
+ * @param {string} [options.ignore] 이 선택자 안에서 시작하면 무시
+ * @param {boolean} [options.keys] 화살표 키도 받음(기본 false)
+ * @returns {{destroy: () => void}}
+ */
+const attach = (element, options) => {
+  const o = Object.assign({}, DEFAULTS, options);
+  const can = (dir) => (typeof o.canSwipe === 'function' ? Boolean(o.canSwipe(dir)) : true);
+  let start = null;
+  let busy = false;
+
+  const reset = (animate) => {
+    element.style.transition = animate && !reducedMotion() ? `transform ${o.duration}ms ease-out` : '';
+    element.style.transform = '';
+    if (animate) {
+      setTimeout(() => { element.style.transition = ''; }, o.duration);
+    }
+  };
+
+  const go = (dir) => {
+    if (busy || !can(dir)) {
+      return;
+    }
+    busy = true;
+    if (reducedMotion()) {
+      o.onSwipe(dir);
+      busy = false;
+      return;
+    }
+    const width = element.getBoundingClientRect().width || window.innerWidth;
+    element.style.transition = `transform ${o.duration}ms ease-in`;
+    element.style.transform = `translate3d(${dir === 'next' ? -width : width}px, 0, 0)`;
+    setTimeout(() => {
+      o.onSwipe(dir);
+      busy = false;
+      // 같은 화면에 남는 경우(새 창·취소)를 위해 제자리로
+      setTimeout(() => reset(false), 400);
+    }, o.duration);
+  };
+
+  const onStart = (event) => {
+    start = null;
+    if (busy || event.touches.length !== 1) {
+      return;
+    }
+    const touch = event.touches[0];
+    const target = event.target;
+    if (touch.clientX < o.edge || touch.clientX > window.innerWidth - o.edge) {
+      return;
+    }
+    if ((target.closest && target.closest(o.ignore)) || hasOpenDialog() || hasSelection() || insideHorizontalScroller(target, element)) {
+      return;
+    }
+    start = { x: touch.clientX, y: touch.clientY, axis: null, dx: 0, lastX: touch.clientX, lastT: event.timeStamp, velocity: 0 };
+  };
+
+  const onMove = (event) => {
+    if (!start || event.touches.length !== 1) {
+      return;
+    }
+    const touch = event.touches[0];
+    const dx = touch.clientX - start.x;
+    if (start.axis === null) {
+      start.axis = axis(dx, touch.clientY - start.y, o);
+      if (start.axis === 'y') {
+        start = null; // 세로 스크롤 — 이번 손짓은 끝까지 손대지 않는다
+        return;
+      }
+      if (start.axis === null) {
+        return;
+      }
+      element.style.transition = '';
+    }
+    const dt = event.timeStamp - start.lastT;
+    if (dt > 0) {
+      start.velocity = Math.abs(touch.clientX - start.lastX) / dt;
+    }
+    start.lastX = touch.clientX;
+    start.lastT = event.timeStamp;
+    start.dx = dx;
+    element.style.transform = `translate3d(${offset(dx, can(direction(dx)))}px, 0, 0)`;
+  };
+
+  const onEnd = () => {
+    if (!start || start.axis !== 'x') {
+      start = null;
+      return;
+    }
+    const dir = direction(start.dx);
+    const width = element.getBoundingClientRect().width || window.innerWidth;
+    const ok = can(dir) && commits(start.dx, start.velocity, width, o);
+    start = null;
+    if (ok) {
+      go(dir);
+    } else {
+      reset(true);
+    }
+  };
+
+  const onKey = (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      return;
+    }
+    const target = event.target;
+    if ((target && target.closest && target.closest(o.ignore)) || hasOpenDialog()) {
+      return;
+    }
+    const dir = event.key === 'ArrowRight' ? 'next' : 'prev';
+    if (can(dir)) {
+      event.preventDefault();
+      go(dir);
+    }
+  };
+
+  // 뒤로 가기로 돌아온 화면(bfcache)이 밀려 나간 채로 남지 않게
+  const onShow = () => { busy = false; reset(false); };
+
+  element.addEventListener('touchstart', onStart, { passive: true });
+  element.addEventListener('touchmove', onMove, { passive: true });
+  element.addEventListener('touchend', onEnd);
+  element.addEventListener('touchcancel', onEnd);
+  window.addEventListener('pageshow', onShow);
+  if (o.keys) {
+    document.addEventListener('keydown', onKey);
+  }
+  return {
+    /** 손짓을 떼어 낸다 */
+    destroy() {
+      element.removeEventListener('touchstart', onStart);
+      element.removeEventListener('touchmove', onMove);
+      element.removeEventListener('touchend', onEnd);
+      element.removeEventListener('touchcancel', onEnd);
+      window.removeEventListener('pageshow', onShow);
+      document.removeEventListener('keydown', onKey);
+      reset(false);
+    },
+    /** 코드로 넘김(버튼 등) — 같은 효과로 */
+    go
+  };
+};
+
+export const S2Swipe = Object.freeze({ attach, axis, direction, offset, commits });
