@@ -43,6 +43,9 @@
 const SYNC_STORAGE_KEY = 's2-push-sync';
 /** s2.push.sw.js 가 열린 화면에 넘기는 메시지 종류(같은 값을 그 파일에도 씀) */
 const MESSAGE_TYPE = 's2-push';
+/** s2.push.sw.js 가 마지막으로 푸시를 받은 시각을 적는 Cache 저장소 이름·주소(같은 값을 그 파일에도 씀) */
+const RECEIVED_CACHE = 's2-push';
+const RECEIVED_URL = '/__s2-push/received-at';
 
 export const S2Push = {
   /**
@@ -255,6 +258,30 @@ export const S2Push = {
     // addEventListener 로는 메시지 큐가 열리지 않는다(onmessage 대입과 다름) — 직접 연다
     if (typeof navigator.serviceWorker.startMessages === 'function') navigator.serviceWorker.startMessages();
     return () => navigator.serviceWorker.removeEventListener('message', listener);
+  },
+
+  /**
+   * When the service worker ({@code s2.push.sw.js}) last received a push on this browser, in epoch ms (0 if never or unknown).
+   * <p><b>[한국어 설명]</b></p>
+   * 이 브라우저의 서비스 워커({@code s2.push.sw.js})가 마지막으로 푸시를 받은 시각(epoch ms, 없거나 알 수 없으면 0).
+   * 푸시가 올 때 화면이 닫혀 있었어도 알 수 있다 — 서버 값(안 읽은 수 등)을 "그 뒤 푸시가 왔을 때만" 다시 받을 때 쓴다.
+   * 열려 있는 화면은 {@link S2Push.onMessage} 로 바로 알 수 있다.
+   *
+   * @returns {Promise<number>}
+   *
+   * @example
+   * if (await S2Push.lastReceivedAt() > lastFetchedAt) refreshUnreadCount();
+   */
+  async lastReceivedAt() {
+    if (typeof caches === 'undefined') return 0;
+    try {
+      const cache = await caches.open(RECEIVED_CACHE);
+      const response = await cache.match(RECEIVED_URL);
+      const at = response ? Number(await response.text()) : 0;
+      return Number.isFinite(at) ? at : 0;
+    } catch (e) {
+      return 0;
+    }
   },
 
   /**

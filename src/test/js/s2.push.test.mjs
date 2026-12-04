@@ -175,9 +175,16 @@ test('service worker script turns the payload into a notification', () => {
   const posted = [];
   self.registration = { showNotification: async (t, o) => { shown.push(t); } };
   self.clients = { matchAll: async () => [{ postMessage: (m) => posted.push(m) }] };
+  const store = fakeCaches();
+  vm.runInNewContext(source, { self, URL, caches: store, Response, Date });
   let wait;
   listeners.push({ data: { json: () => ({ title: 'T', body: 'B' }) }, waitUntil: (p) => { wait = p; } });
-  return wait.then(() => {
+  return wait.then(async () => {
+    // 받은 시각이 남아 화면이 읽는다
+    globalThis.caches = store;
+    const at = await S2Push.lastReceivedAt();
+    assert.ok(Date.now() - at < 5000, `received-at ${at}`);
+    delete globalThis.caches;
     assert.deepEqual(shown, ['T']);
     // vm 안에서 만든 객체라 프로토타입이 달라 JSON 으로 비교한다
     assert.equal(JSON.stringify(posted), JSON.stringify([{ type: 's2-push', payload: { title: 'T', body: 'B' } }]));
@@ -185,4 +192,27 @@ test('service worker script turns the payload into a notification', () => {
     assert.equal(plain.options.body, 'hello');
     assert.equal(plain.options.data.url, '/');
   });
+});
+
+/** Cache 저장소 흉내 — 이름별 주소 → Response */
+function fakeCaches() {
+  const stores = new Map();
+  return {
+    open: async (name) => {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const map = stores.get(name);
+      return { put: async (url, response) => { map.set(url, await response.text()); },
+        match: async (url) => (map.has(url) ? new Response(map.get(url)) : undefined) };
+    }
+  };
+}
+
+test('lastReceivedAt is 0 without Cache storage or a mark', async () => {
+  delete globalThis.caches;
+  assert.equal(await S2Push.lastReceivedAt(), 0);
+  globalThis.caches = fakeCaches();
+  assert.equal(await S2Push.lastReceivedAt(), 0);
+  globalThis.caches = { open: async () => { throw new Error('blocked'); } };
+  assert.equal(await S2Push.lastReceivedAt(), 0);
+  delete globalThis.caches;
 });

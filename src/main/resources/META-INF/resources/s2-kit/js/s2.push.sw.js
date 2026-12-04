@@ -28,6 +28,8 @@
  * 받은 JSON 을 알림으로 띄우고, 누르면 그 주소의 창을 앞으로 가져오거나 새로 연다.
  *
  * 알림은 늘 띄우고, 이 사이트 창이 열려 있으면 받은 내용을 그 창들에도 넘긴다({ type: 's2-push', payload }) — 화면은 S2Push.onMessage 로 받는다.
+ * 받은 시각은 Cache 저장소('s2-push')에 남긴다 — 그때 닫혀 있던 화면도 나중에 S2Push.lastReceivedAt 으로 "그 뒤 푸시가 왔는지" 안다
+ * (안 읽은 수처럼 서버 값을 푸시가 올 때만 다시 받을 때). 내용은 남기지 않는다.
  * (알림 없이 푸시만 받으면 사파리는 구독을 끊고 크롬은 기본 알림을 띄우므로, 화면 메시지는 알림을 대신하지 않고 덧붙일 뿐이다)
  *
  * 보내는 내용(JSON): { title, body, url, tag, icon, badge, image, renotify, requireInteraction, data }
@@ -79,12 +81,21 @@
     }).catch(function () {});
   };
 
+  /** 받은 시각을 남긴다(S2Push.lastReceivedAt — 두 파일이 같은 이름을 씀) — 실패해도 알림에는 영향 없음 */
+  var markReceived = function () {
+    if (typeof caches === 'undefined') return Promise.resolve();
+    return caches.open('s2-push').then(function (cache) {
+      return cache.put('/__s2-push/received-at', new Response(String(Date.now())));
+    }).catch(function () {});
+  };
+
   self.addEventListener('push', function (event) {
     var payload = readPayload(event);
     var notification = toNotification(payload);
     event.waitUntil(Promise.all([
       self.registration.showNotification(notification.title, notification.options),
-      forward(payload)
+      // 시각을 먼저 남기고 열린 창에 알린다 — 화면이 메시지를 받고 lastReceivedAt 을 읽어도 새 시각이 보이게
+      markReceived().then(function () { return forward(payload); })
     ]));
   });
 

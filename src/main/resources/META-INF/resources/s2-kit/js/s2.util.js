@@ -2949,12 +2949,18 @@ export const S2Util = {
    * 동시에 기존의 콜백(callback) 방식도 지원하여 하위 호환성을 유지합니다.
    *
    * @param {string|Node} message - 확인창에 표시할 메시지. 문자열은 텍스트로 표시되며(줄바꿈은 \n), HTML 이 필요하면 Node 를 넘긴다.
-   * @param {function} [callback] - '확인' 버튼 클릭 시 실행할 콜백 함수.
+   * @param {function|object} [callback] - '확인' 버튼 클릭 시 실행할 콜백 함수. 콜백 없이 옵션만 넘기려면 이 자리에 옵션 객체를 넘겨도 된다.
+   * @param {object} [option] - 확인창 설정.
+   * @param {string} [option.okText = '확인'] - 확인 버튼 글자(예: '광고 끄기'). 화면 언어에 맞는 문구를 넘긴다.
+   * @param {string} [option.cancelText = '취소'] - 취소 버튼 글자(예: '그대로 두기').
    * @returns {Promise<boolean>} - 확인 클릭 시 true, 취소 클릭 시 false.
    *
    * @example
    * // async/await 방식
    * const isConfirmed = await S2Util.confirm('정말로 삭제하시겠습니까?');
+   *
+   * // 버튼 글자 바꾸기
+   * const off = await S2Util.confirm('광고를 끌까요?', { okText: '광고 끄기', cancelText: '그대로 두기' });
    * if (isConfirmed) { ... }
    *
    * // callback 방식
@@ -2972,7 +2978,12 @@ export const S2Util = {
     const dialogs = document.querySelectorAll('#alert.s2, #confirm.s2');
     return dialogs.length === 0 || dialogs[dialogs.length - 1] === dialog;
   },
-  confirm(message, callback) {
+  confirm(message, callback, option) {
+    if (callback && typeof callback === 'object') {
+      option = callback;
+      callback = undefined;
+    }
+    option = option || {};
     const existingConfirms = Array.from(document.querySelectorAll('#confirm.s2'));
     const activeConfirm = existingConfirms.find(
       (element) => element.dataset.s2ManagedConfirm === 'true'
@@ -3011,12 +3022,12 @@ export const S2Util = {
       const confirmButton1 = document.createElement('button');
       confirmButton1.id = 'confirm-button1';
       confirmButton1.type = 'button';
-      confirmButton1.textContent = '취소';
+      confirmButton1.textContent = option.cancelText || '취소';
 
       const confirmButton2 = document.createElement('button');
       confirmButton2.id = 'confirm-button2';
       confirmButton2.type = 'button';
-      confirmButton2.textContent = '확인';
+      confirmButton2.textContent = option.okText || '확인';
 
       let settled = false;
       const closeConfirm = (confirmed) => {
